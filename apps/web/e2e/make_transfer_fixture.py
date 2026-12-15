@@ -46,6 +46,7 @@ def main() -> int:
             out = {"radars": services.list_radars(s), "papers": papers,
                    "paper": {it["paper_id"]: services.paper_detail(s, it["paper_id"]) for it in papers["items"]},
                    "explanation": {it["paper_id"]: services.explanation(s, it["paper_id"], "escape") for it in papers["items"]},
+                   "queue": services.transfer_queue(s, "AB", "escape"),
                    "transfers": ids["transfers"], "near": ids["near"]}
         engine.dispose()
     path = HERE / "fixtures" / "transfer.json"

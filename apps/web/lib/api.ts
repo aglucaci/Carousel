@@ -429,6 +429,25 @@ export type ExploreGraph = {
   stats: Record<string, number>;
 };
 
+/** A Method Transfer to judge (plan task 36), with this annotator's own judgment only. */
+export type TransferLabel = "useful" | "plausible" | "not_a_transfer";
+export type TransferItem = {
+  key: string;
+  radar_id: string;
+  paper_id: string;
+  title?: string | null;
+  doi?: string | null;
+  url?: string | null;
+  method: string;
+  field?: string | null;
+  question: string;
+  quote?: string | null;
+  section?: string | null;
+  judgment?: TransferLabel | null;
+  note?: string | null;
+  judged_at?: string | null;
+};
+
 export const client = {
   radars: () => api<Radar[]>("/radars"),
   radar: (id: string) => api<Radar>(`/radars/${encodeURIComponent(id)}`),
@@ -464,6 +483,12 @@ export const client = {
       body: { radar_id: radarId, paper_id: paperId, action, remove },
     }),
   library: (radarId?: string) => api<LibraryItem[]>(`/library${radarId ? `?radar_id=${encodeURIComponent(radarId)}` : ""}`),
+  transferQueue: (annotator: string, radarId?: string) =>
+    api<{ annotator: string; items: TransferItem[]; judged: number }>(
+      `/transfers/queue?annotator=${encodeURIComponent(annotator)}${radarId ? `&radar_id=${encodeURIComponent(radarId)}` : ""}`,
+    ),
+  judgeTransfer: (body: { key: string; annotator: string; judgment: TransferLabel; note: string | null }) =>
+    api<{ judgment: TransferLabel; note?: string | null; judged_at: string }>("/transfers/judgments", { method: "POST", body }),
 };
 
 /** Load data on mount (and when `deps` change); `reload()` refetches without clearing what is shown. */

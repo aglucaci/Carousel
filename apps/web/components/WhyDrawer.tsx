@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { client, useApi, type Explanation, type GraphFeature, type GraphLink, type PaperExtraction, type PaperVersion } from "@/lib/api";
 import { PaperMeta, PaperTitle } from "./PaperCard";
@@ -213,6 +214,11 @@ function Body({ e }: { e: Explanation }) {
           <blockquote className="mt-2 border-l-2 border-border pl-2 text-muted" data-testid="transfer-quote">
             &ldquo;{d.transfer.quote}&rdquo; ({d.transfer.section ?? "abstract"}; quote checked against the paper&apos;s text)
           </blockquote>
+          <p className="mt-2">
+            <Link href={`/transfers?radar=${encodeURIComponent(e.radar_id)}`} className="text-accent hover:underline">
+              Judge this radar&apos;s method transfers
+            </Link>
+          </p>
         </Section>
       )}
 
