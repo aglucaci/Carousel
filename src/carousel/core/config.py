@@ -21,7 +21,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 SCHEMA_VERSION = 2
 SUPPORTED_SCHEMA_VERSIONS = (1, 2)
-V2_FIELDS = ("mode", "methods_profile", "seed_papers", "publication_types", "research_question", "source_queries")
+V2_FIELDS = ("mode", "methods_profile", "seed_papers", "publication_types", "research_question", "source_queries",
+             "question_tracking")
 
 _SLUG = re.compile(r"^[a-z0-9]+(?:[-_][a-z0-9]+)*$")
 _DATE_RANGE = re.compile(r"^last_(\d+)_days$")
@@ -176,6 +177,8 @@ class RadarConfig(_Strict):
     # ---- schema v2 ----
     mode: Mode = Field(Mode.balanced, description="focused | balanced | exploratory")
     research_question: str = Field("", description="Optional; joins the interest profile for relevance.")
+    question_tracking: bool = Field(
+        False, description="Research feature: say when a new publication reports a finding on the research question.")
     methods_profile: List[str] = Field(
         default_factory=list,
         description="Methods, assays, data types to match (falls back to signal_profile.methods terms).",
@@ -284,6 +287,16 @@ class RadarConfig(_Strict):
             raise ValueError(f"exclude terms also appear in queries: {', '.join(map(repr, clash))}")
         return self
 
+    @model_validator(mode="after")
+    def _tracking_needs_a_question(self) -> "RadarConfig":
+        if self.question_tracking:
+            from carousel.intelligence.question import MIN_IN_QUOTE, question_terms
+
+            if len(question_terms(self.research_question)) < MIN_IN_QUOTE:
+                raise ValueError("question_tracking needs a research_question with at least two specific words "
+                                 "(words like 'what', 'new', or 'method' do not count)")
+        return self
+
     # ---- derived ----
 
     def method_terms(self) -> List[str]:
@@ -295,7 +308,10 @@ class RadarConfig(_Strict):
 
     def config_hash(self) -> str:
         """Short, stable hash of the resolved config (defaults included)."""
-        canonical = json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+        data = self.model_dump(mode="json")
+        if not self.question_tracking:  # added later; leaving it out when off keeps older hashes stable
+            del data["question_tracking"]
+        canonical = json.dumps(data, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
 
     def warnings(self) -> List[str]:

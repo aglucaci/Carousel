@@ -30,7 +30,7 @@ from carousel.core.paper import SourceRecord, UTCDateTime
 
 USER_AGENT = f"carousel/{__version__}"
 
-KEPT_HEADERS = ("content-type", "retry-after")
+KEPT_HEADERS = ("content-type", "last-modified-version", "retry-after")
 """Response headers kept in caches and fixtures (plus any ``x-ratelimit-*``)."""
 
 
@@ -58,6 +58,7 @@ class Request:
     secret_params: Tuple[Tuple[str, str], ...] = dataclasses.field(default=(), compare=False, repr=False)
     secret_headers: Tuple[Tuple[str, str], ...] = dataclasses.field(default=(), compare=False, repr=False)
     method: str = "GET"  # POST sends params form-encoded in the body (for queries too long for a URL)
+    json_body: Optional[str] = None  # POST only: sent as application/json instead of form-encoded params
 
     @classmethod
     def build(
@@ -68,17 +69,22 @@ class Request:
         secret_params: Optional[Mapping[str, Optional[str]]] = None,
         secret_headers: Optional[Mapping[str, Optional[str]]] = None,
         method: str = "GET",
+        json_body: Optional[str] = None,
     ) -> "Request":
         def norm(m: Optional[Mapping[str, Any]]) -> Tuple[Tuple[str, str], ...]:
             return tuple(sorted((k, str(v)) for k, v in (m or {}).items() if v is not None))
 
         if method not in ("GET", "POST"):
             raise ValueError(f"unsupported method {method}")
-        return cls(url, norm(params), norm(headers), norm(secret_params), norm(secret_headers), method)
+        if json_body is not None and (method != "POST" or params or secret_params):
+            raise ValueError("a JSON body needs POST and no params")
+        return cls(url, norm(params), norm(headers), norm(secret_params), norm(secret_headers), method, json_body)
 
     def key(self) -> str:
         """Identity of the request for caching and fixtures. Excludes secrets."""
         k = self.url + ("?" + urllib.parse.urlencode(self.params) if self.params else "")
+        if self.json_body is not None:
+            k += " sha256:" + hashlib.sha256(self.json_body.encode("utf-8")).hexdigest()[:16]
         return k if self.method == "GET" else f"{self.method} {k}"
 
     def full_url(self) -> str:
@@ -90,6 +96,8 @@ class Request:
     def body(self) -> Optional[bytes]:
         if self.method == "GET":
             return None
+        if self.json_body is not None:
+            return self.json_body.encode("utf-8")
         return urllib.parse.urlencode(self.params + self.secret_params).encode("utf-8")
 
 
@@ -140,7 +148,8 @@ class UrllibTransport(Transport):
         headers = {"User-Agent": USER_AGENT, **dict(request.headers), **dict(request.secret_headers)}
         body = request.body()
         if body is not None:
-            headers.setdefault("Content-Type", "application/x-www-form-urlencoded")
+            headers.setdefault("Content-Type", "application/x-www-form-urlencoded" if request.json_body is None
+                               else "application/json")
         req = urllib.request.Request(request.full_url(), data=body, headers=headers, method=request.method)
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:

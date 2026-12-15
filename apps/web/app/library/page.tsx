@@ -5,13 +5,22 @@ import { useMemo, useState } from "react";
 import { PaperMeta, PaperTitle } from "@/components/PaperCard";
 import { WhyDrawer } from "@/components/WhyDrawer";
 import { Button, Empty, ErrorNote, Loading, PageHeader, fmtDate } from "@/components/ui";
-import { client, useApi, type LibraryItem } from "@/lib/api";
+import { client, useApi, type LibraryItem, type ZoteroPush } from "@/lib/api";
+
+const FORMATS = [
+  { value: "bibtex", label: "BibTeX" },
+  { value: "ris", label: "RIS" },
+  { value: "csl", label: "CSL-JSON" },
+] as const;
 
 export default function LibraryPage() {
   const { data, error, loading, setData } = useApi(() => client.library(), []);
   const [radar, setRadar] = useState("");
   const [why, setWhy] = useState<LibraryItem | undefined>();
   const [actionError, setActionError] = useState<Error | undefined>();
+  const { data: zotero } = useApi(() => client.zotero(), []);
+  const [pushing, setPushing] = useState(false);
+  const [pushed, setPushed] = useState<ZoteroPush | undefined>();
 
   const radars = useMemo(() => {
     const m = new Map<string, string>();
@@ -27,6 +36,19 @@ export default function LibraryPage() {
       setData((d) => d?.filter((x) => !(x.radar_id === item.radar_id && x.paper_id === item.paper_id)));
     } catch (e) {
       setActionError(e as Error);
+    }
+  }
+
+  async function push() {
+    setActionError(undefined);
+    setPushed(undefined);
+    setPushing(true);
+    try {
+      setPushed(await client.pushToZotero(radar || undefined));
+    } catch (e) {
+      setActionError(e as Error);
+    } finally {
+      setPushing(false);
     }
   }
 
@@ -56,6 +78,36 @@ export default function LibraryPage() {
         }
       />
       <ErrorNote error={error ?? actionError} />
+      {shown.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+          <span className="text-muted">Export {radar ? "this radar's" : "all"} saved papers:</span>
+          {FORMATS.map((f) => (
+            <a key={f.value} href={client.citationsUrl(f.value, radar || undefined)} download className="text-accent hover:underline">
+              {f.label}
+            </a>
+          ))}
+          {zotero?.configured && (
+            <Button onClick={push} disabled={pushing}>
+              {pushing ? "Sending to Zotero…" : "Send to Zotero"}
+            </Button>
+          )}
+        </div>
+      )}
+      <div role="status" data-testid="zotero-result" className="text-sm">
+        {pushed && (
+          <p className="mb-4">
+            Zotero: {pushed.created.length} added
+            {pushed.added_to_collection.length > 0 && <>, {pushed.added_to_collection.length} put in the collection</>},{" "}
+            {pushed.already_there.length} already there.
+            {pushed.failed.length > 0 && (
+              <span className="text-bad">
+                {" "}
+                {pushed.failed.length} refused: {pushed.failed.map((f) => f.error).join("; ")}
+              </span>
+            )}
+          </p>
+        )}
+      </div>
       {loading && !data ? (
         <Loading />
       ) : shown.length === 0 ? (

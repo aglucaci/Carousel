@@ -84,6 +84,8 @@ class ProposalIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     topic: str = Field(min_length=2, max_length=200, description="What to watch, in plain words; also the radar name")
     research_question: str = Field("", max_length=1000)
+    question_tracking: bool = Field(False, description="Research feature: report new publications whose findings "
+                                                       "are on the research question")
     description: str = Field("", max_length=2000)
     terms: List[str] = Field([], description="Search terms; default: the topic itself")
     exclude: List[str] = []
@@ -267,6 +269,40 @@ class LibraryItem(_Out):
     paper: Dict[str, Any]
 
 
+class ZoteroStatus(_Out):
+    configured: bool = Field(description="Whether this server has a Zotero key and library (the key is never returned)")
+    library: Optional[str] = Field(None, description="users/<ID> or groups/<ID>")
+    collection: Optional[str] = Field(None, description="The default collection's key")
+    reason: Optional[str] = Field(None, description="What is missing, when not configured")
+
+
+class ZoteroPushIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    radar_id: Optional[str] = Field(None, description="Only papers saved in this radar (default: all saved papers)")
+    collection: Optional[str] = Field(None, description="Zotero collection key (default: the server's, or the library itself)")
+
+
+class ZoteroPushOut(_Out):
+    library: str
+    collection: Optional[str] = None
+    created: List[str] = Field(description="Paper IDs added to Zotero")
+    added_to_collection: List[str] = Field(description="Already in the Zotero library; now also in the collection")
+    already_there: List[str]
+    failed: List[Dict[str, str]] = Field(description="Papers Zotero refused, each with its error")
+
+
+class ZoteroSeedsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    collection: Optional[str] = Field(None, description="Zotero collection key (default: the server's)")
+
+
+class ZoteroSeedsOut(_Out):
+    radar_id: str
+    added: List[str] = Field(description="DOIs added to the radar's seed papers")
+    already_seeds: List[str]
+    without_doi: List[str] = Field(description="Titles of items without a DOI, which cannot be seed papers")
+
+
 class Health(_Out):
     status: str
     version: str
@@ -289,7 +325,7 @@ class DigestDelivery(_Out):
 class EventOut(_Out):
     event_id: str
     type: Literal["new_publication", "publication_revision", "topic_acceleration", "new_methodological_connection",
-                  "research_landscape_shift"]
+                  "research_landscape_shift", "scientific_evidence_update"]
     kind: Optional[str] = Field(None, description="Revisions: retraction, correction, expression_of_concern, "
                                                   "new_version, or another update type; connections: the method term; "
                                                   "landscape shifts: split, merge, new, or retired")
@@ -307,7 +343,7 @@ class EventOut(_Out):
                                                  "events the counts, model, checks, and mapping")
     events_version: Optional[str] = None
     papers: List[Dict[str, Any]] = Field([], description="The publications the event rests on (at least one)")
-    findings: List[Dict[str, Any]] = Field([], description="New publications: findings from the grounded extraction, "
+    findings: List[Dict[str, Any]] = Field([], description="New publications and evidence updates: findings from the grounded extraction, "
                                                            "each with its quote")
 
 

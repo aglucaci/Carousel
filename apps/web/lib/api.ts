@@ -57,6 +57,7 @@ export type RadarConfig = {
   radar_name: string;
   description: string;
   research_question: string;
+  question_tracking?: boolean;
   sources: string[];
   queries: string[];
   exclude: string[];
@@ -187,7 +188,8 @@ export type ResearchEvent = {
     | "publication_revision"
     | "topic_acceleration"
     | "new_methodological_connection"
-    | "research_landscape_shift";
+    | "research_landscape_shift"
+    | "scientific_evidence_update";
   kind?: string | null;
   radar_id: string;
   run_id?: string | null;
@@ -203,7 +205,7 @@ export type ResearchEvent = {
   events_version?: string | null;
   /** The publications the event rests on (at least one). */
   papers?: { paper_id: string; title?: string | null; doi?: string | null; earliest_public_date?: string | null; confidence?: number }[];
-  /** New publications: findings from the grounded extraction, each with its quote. */
+  /** New publications and evidence updates: findings from the grounded extraction, each with its quote. */
   findings?: { text: string; quote: string; section?: string | null; provider: string; coverage?: string | null }[];
 };
 
@@ -334,6 +336,7 @@ export type Proposal = {
 export type ProposalInput = {
   topic: string;
   research_question?: string;
+  question_tracking?: boolean;
   terms?: string[];
   exclude?: string[];
   methods?: string[];
@@ -355,6 +358,16 @@ export type Job = {
 export type ScanOptions = { top_n?: number; max_results?: number; as_of?: string; mode?: string };
 
 export type LibraryItem = { radar_id: string; radar_title?: string | null; paper_id: string; saved_at: string; paper: PaperSummary };
+
+export type ZoteroStatus = { configured: boolean; library?: string | null; collection?: string | null; reason?: string | null };
+export type ZoteroPush = {
+  library: string;
+  collection?: string | null;
+  created: string[];
+  added_to_collection: string[];
+  already_there: string[];
+  failed: { paper_id: string; error: string }[];
+};
 
 export type FeedbackAction = "save" | "dismiss" | "relevant" | "irrelevant";
 
@@ -450,6 +463,12 @@ export const client = {
       body: { radar_id: radarId, paper_id: paperId, action, remove },
     }),
   library: (radarId?: string) => api<LibraryItem[]>(`/library${radarId ? `?radar_id=${encodeURIComponent(radarId)}` : ""}`),
+  /** Address of a citation file: the library's (or one radar's saved papers). */
+  citationsUrl: (format: "bibtex" | "ris" | "csl", radarId?: string) =>
+    `/api/v1/library/citations?format=${format}${radarId ? `&radar_id=${encodeURIComponent(radarId)}` : ""}`,
+  zotero: () => api<ZoteroStatus>("/integrations/zotero"),
+  pushToZotero: (radarId?: string) =>
+    api<ZoteroPush>("/library/zotero", { method: "POST", body: radarId ? { radar_id: radarId } : {} }),
 };
 
 /** Load data on mount (and when `deps` change); `reload()` refetches without clearing what is shown. */

@@ -7,6 +7,8 @@ Configuration (environment):
 ``CAROUSEL_API_TOKEN``     If set, every write (POST) needs ``Authorization: Bearer <token>``.
                            Reads are open. Unset = open API, suitable only for local use.
 ``CAROUSEL_STORE``         The engine's working store used by scans (default ``carousel.db``)
+``ZOTERO_API_KEY``, ``ZOTERO_LIBRARY``, ``ZOTERO_COLLECTION``
+                           Optional: where ``POST /library/zotero`` sends saved papers
 
 The worker (``carousel worker``) reads ``CAROUSEL_DATABASE_URL`` and ``CAROUSEL_STORE``
 from its own environment; jobs carry only the scan settings.
@@ -21,7 +23,7 @@ import dataclasses
 import datetime as dt
 import hmac
 import os
-from typing import Any, Iterator, List, Optional
+from typing import Any, Callable, Iterator, List, Literal, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response, status
 from fastapi.responses import PlainTextResponse
@@ -52,8 +54,10 @@ class Settings:
         )
 
 
-def create_app(settings: Optional[Settings] = None, *, queue: Any = None) -> FastAPI:
-    """Build the app. ``queue`` (an ``rq.Queue``) can be injected; tests use one on fakeredis."""
+def create_app(settings: Optional[Settings] = None, *, queue: Any = None,
+               zotero: Optional[Callable[[], Any]] = None) -> FastAPI:
+    """Build the app. ``queue`` (an ``rq.Queue``) can be injected; tests use one on fakeredis. ``zotero`` makes the
+    Zotero client (default: from the environment, read at each request)."""
     from carousel.database import postgres
 
     settings = settings or Settings.from_env()
@@ -109,6 +113,25 @@ def create_app(settings: Optional[Settings] = None, *, queue: Any = None) -> Fas
             enqueued_at=job.enqueued_at, started_at=job.started_at, ended_at=job.ended_at,
             status_url=f"{API_PREFIX}/jobs/{job.id}",
         )
+
+    def zotero_call(fn: Callable[[Any], Any]) -> Any:
+        """Run ``fn`` with the Zotero client; failures become readable errors (none of them contains the key)."""
+        from carousel.connectors import ConnectorError
+        from carousel.integrations.zotero import ZoteroClient, ZoteroError, ZoteroNotConfigured, ZoteroSettings
+
+        try:
+            return fn(zotero() if zotero else ZoteroClient(ZoteroSettings.from_env()))
+        except ZoteroNotConfigured as exc:
+            raise HTTPException(503, str(exc)) from None
+        except (ZoteroError, ConnectorError) as exc:
+            raise HTTPException(502, str(exc)) from None
+
+    def citation_file(cites: List[Any], fmt: str, name: str) -> Response:
+        from carousel.citations import FORMATS, render
+
+        ext, media = FORMATS[fmt]
+        return Response(render(cites, fmt), media_type=f"{media}; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="{name}.{ext}"'})
 
     # ---- health ----
 
@@ -275,6 +298,13 @@ def create_app(settings: Optional[Settings] = None, *, queue: Any = None) -> Fas
     def get_run(run_id: str, s: Session = Depends(session)) -> Any:
         return services.get_run(s, run_id)
 
+    @app.get(f"{API_PREFIX}/runs/{{run_id}}/citations", tags=["citations"], response_class=Response,
+             responses={200: {"content": {"text/plain": {}}, "description": "BibTeX, RIS, or CSL-JSON"}})
+    def run_citations(run_id: str, format: Literal["bibtex", "ris", "csl"] = "bibtex",
+                      s: Session = Depends(session)) -> Any:
+        """A run's recommended papers as a citation file, in rank order."""
+        return citation_file(services.run_citations(s, run_id), format, run_id)
+
     # ---- recommendations ----
 
     @app.get(f"{API_PREFIX}/radars/{{radar_id}}/papers", response_model=schemas.RankedPapersOut, tags=["recommendations"])
@@ -307,6 +337,44 @@ def create_app(settings: Optional[Settings] = None, *, queue: Any = None) -> Fas
     def library(radar_id: Optional[str] = None, s: Session = Depends(session)) -> Any:
         """Saved papers across radars (or one radar), most recently saved first."""
         return services.library(s, radar_id)
+
+    @app.get(f"{API_PREFIX}/library/citations", tags=["citations"], response_class=Response,
+             responses={200: {"content": {"text/plain": {}}, "description": "BibTeX, RIS, or CSL-JSON"}})
+    def library_citations(format: Literal["bibtex", "ris", "csl"] = "bibtex", radar_id: Optional[str] = None,
+                          s: Session = Depends(session)) -> Any:
+        """Saved papers (of every radar, or one) as a citation file for a reference manager."""
+        return citation_file(services.library_citations(s, radar_id), format, "carousel-library")
+
+    @app.get(f"{API_PREFIX}/integrations/zotero", response_model=schemas.ZoteroStatus, tags=["citations"])
+    def zotero_status() -> Any:
+        """Whether saved papers can be sent to Zotero from this server."""
+        from carousel.integrations.zotero import ZoteroError, ZoteroSettings
+
+        try:
+            z = zotero().settings if zotero else ZoteroSettings.from_env()
+        except ZoteroError as exc:
+            return {"configured": False, "reason": str(exc)}
+        return {"configured": True, "library": z.library, "collection": z.collection}
+
+    @app.post(f"{API_PREFIX}/library/zotero", response_model=schemas.ZoteroPushOut, tags=["citations"],
+              dependencies=[Depends(require_token)],
+              responses={502: {"description": "Zotero refused or failed"}, 503: {"description": "Zotero is not set up"}})
+    def push_to_zotero(body: Optional[schemas.ZoteroPushIn] = None, s: Session = Depends(session)) -> Any:
+        """Send saved papers to the server's Zotero library. Papers already there are matched, not added again;
+        nothing in Zotero is deleted."""
+        body = body or schemas.ZoteroPushIn()
+        cites = services.library_citations(s, body.radar_id)
+        return zotero_call(lambda z: z.push(cites, body.collection).to_dict())
+
+    @app.post(f"{API_PREFIX}/radars/{{radar_id}}/seed-papers/zotero", response_model=schemas.ZoteroSeedsOut,
+              tags=["citations"], dependencies=[Depends(require_token)],
+              responses={502: {"description": "Zotero refused or failed"}, 503: {"description": "Zotero is not set up"}})
+    def seeds_from_zotero(radar_id: str, body: Optional[schemas.ZoteroSeedsIn] = None,
+                          s: Session = Depends(session)) -> Any:
+        """Add a Zotero collection's papers (by DOI) to the radar's seed papers, used from its next scan."""
+        out = zotero_call(lambda z: services.add_zotero_seeds(s, radar_id, z, body.collection if body else None))
+        s.commit()
+        return out
 
     @app.post(f"{API_PREFIX}/feedback", response_model=schemas.FeedbackOut, status_code=201, tags=["feedback"],
               dependencies=[Depends(require_token)])

@@ -70,6 +70,8 @@ changed in my field, why does it matter, and what should I read next?"**
 | **Trends page (Phase 3)** | [`apps/web/app/trends/`](apps/web/app/trends/), [`components/TrendChart.tsx`](apps/web/components/TrendChart.tsx) | Per topic and source, the share of the field per week against the fitted baseline and its 95% band, with weeks still being indexed marked provisional and the topic-model version noted; growing topics first, each with its rate ratio and why others aren't flagged. Shapes and line styles carry the meaning (readable without colour), every chart has a text alternative, and a table view shows the same numbers |
 | **Explore (Phase 4)** | [`apps/web/app/explore/`](apps/web/app/explore/), [`components/LiteratureGraph.tsx`](apps/web/components/LiteratureGraph.tsx), [`search/explore.py`](src/carousel/search/explore.py) | A radar's literature graph: the latest run's papers and its seed and saved papers, linked by stored citations (arrows, citing → cited) and shared references (dashed), grouped by topic. Select a paper (click, or Tab and Enter; arrow keys move between papers) to see each of its links in words; a list view shows the same neighbourhood. Shapes carry the roles, so it reads without colour. API: `GET /radars/{id}/graph?run_id=&as_of=` (only edges observed by `as_of`) |
 | **Research Delta: first events (Phase 2)** | [`src/carousel/intelligence/events.py`](src/carousel/intelligence/events.py), What's New in the app | Each scan reports **new publications** (papers the radar never observed before, published within its window) and **revisions** to papers it has shown you or you saved: corrections, retractions, expressions of concern, and newly linked preprint/published versions. Every run stores a snapshot of the papers it watches, so events are recomputed from stored runs exactly, and each event links its evidence (the runs, the notice DOI and who reported it, the window). A radar's first scan is its baseline. Digests list the changes too |
+| **Citation export and Zotero (Phase 4)** | [`src/carousel/citations.py`](src/carousel/citations.py), [`src/carousel/integrations/`](src/carousel/integrations/), `carousel library`, `carousel zotero` | Saved papers and runs as **BibTeX, RIS, or CSL-JSON** (Library page, API, CLI). **Send to Zotero** adds saved papers to your library or a collection: papers already there are matched by DOI, PubMed ID, or arXiv ID and not added again, and nothing in Zotero is deleted or rewritten. A Zotero collection can also become a radar's **seed papers**. See [Zotero](#zotero) |
+| **Question tracking (Phase 4, research feature)** | [`src/carousel/intelligence/question.py`](src/carousel/intelligence/question.py) | Off by default. With `question_tracking: true`, What's New and digests list new publications that **report a finding on the radar's `research_question`**, each quoted from the paper. Matching is by the question's words, so synonyms are missed, and it never says whether a paper supports or contradicts anything |
 | **Digests (Phase 2)** | [`src/carousel/notifications/`](src/carousel/notifications/), `carousel digest`, `carousel scan --digest-dir` | Every scan produces a **Markdown** digest, updates the radar's **RSS** feed (each paper once), and **emails** the digest to the radar's recipients over SMTP (`CAROUSEL_SMTP_HOST` and friends). Each item says how it arrived, its flags, and its stored explanation. Every delivery is recorded, and a failed one keeps its reason (shown on the radar page); a digest failure never fails the scan |
 | **Scheduled scans (Phase 2)** | [`src/carousel/workers/schedule.py`](src/carousel/workers/schedule.py), `carousel scheduler` | Radars scan daily or weekly (UTC periods; a manual scan in the period counts). Pausing stops scheduled scans and keeps every run, saved paper, and feedback event. Each recommendation is labelled against the radar's previous scan: **newly published** (after that scan's window) or **newly observed** (older, but new to this radar, e.g. indexed late) |
 | **REST API v1 (Phase 1B)** | [`src/carousel/api/`](src/carousel/api/), [`openapi/carousel-v1.json`](openapi/carousel-v1.json) | FastAPI over Postgres: radars, scans as background jobs (RQ on Redis, `carousel worker`), ranked papers, delta, paper records, "Why this paper?" explanations from the stored run, full-text search, and feedback. Writes need `CAROUSEL_API_TOKEN` when it is set |
@@ -252,6 +254,28 @@ cd apps/web && CAROUSEL_E2E_BASE_URL=http://127.0.0.1:3000 npm run e2e
 docker compose -p carousel-e2e -f docker-compose.yml -f docker-compose.e2e.yml down -v
 ```
 
+### Zotero
+
+1. Create a key at <https://www.zotero.org/settings/keys> with write access to the library. Your numeric user ID is on the same page.
+2. Set these where the API (or the CLI) runs; with Docker Compose, in `.env`. The key is only read from the environment, never stored or logged.
+
+```bash
+export ZOTERO_API_KEY=...                # keep this secret
+export ZOTERO_LIBRARY=users/1234567      # or groups/<group ID>
+export ZOTERO_COLLECTION=ABCD2345        # optional: the end of the collection's web address
+```
+
+The Library page then shows **Send to Zotero**. Anyone who can use your web app can press it, as with any other write. From the command line:
+
+```bash
+carousel zotero push --store carousel.db                      # papers saved as of each radar's last scan
+carousel zotero seeds --collection ABCD2345 --write radar.yml # add a collection's DOIs to seed_papers
+carousel library --format bibtex --out saved.bib
+carousel export RUN_ID --ris run.ris
+```
+
+Exports leave out abstracts, and volume, issue, and pages, which CAROUSEL does not collect.
+
 ## Defining a radar
 
 A **radar** is a saved literature monitor: what to search, what to prioritize,
@@ -302,6 +326,7 @@ outputs: [dashboard, csv, bibtex]
 # schema_version 2 (optional; v1 files keep working)
 mode: balanced      # focused | balanced | exploratory
 research_question: "Which lineages escape current vaccines?"
+question_tracking: false                                     # true: report new findings on the question (research feature)
 methods_profile: [deep mutational scanning, phylodynamics]   # default: signal_profile.methods
 seed_papers: ["10.1038/s41586-020-2012-7"]                  # DOIs that define the radar
 publication_types: [Journal Article, Preprint]               # keep only these

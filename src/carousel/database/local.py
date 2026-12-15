@@ -1016,6 +1016,12 @@ class PaperStore:
                                 (radar_id, pid, action, current[(pid, action)], now))
         return len(added), len(removed)
 
+    def saved_papers(self, radar_id: Optional[str] = None) -> List[str]:
+        """Papers saved in a radar (or any radar) as of its last scan, by current ID, most recently saved first."""
+        rows = self.db.execute("SELECT paper_id FROM feedback_state WHERE action = 'save' AND (? IS NULL OR radar_id = ?) "
+                               "ORDER BY since DESC, paper_id", (radar_id, radar_id))
+        return list(dict.fromkeys(self.resolve(r["paper_id"]) for r in rows))
+
     def feedback_events(self, radar_id: str) -> List[Dict[str, Any]]:
         return [dict(r) for r in self.db.execute("SELECT * FROM feedback_events WHERE radar_id = ? ORDER BY id", (radar_id,))]
 

@@ -69,7 +69,7 @@ def _slug(text_: str) -> str:
     return "-".join("".join(ch if ch.isalnum() else " " for ch in text_.lower()).split())[:60].strip("-") or "radar"
 
 
-def propose_radar(s: Session, *, topic: str, research_question: str = "", description: str = "",
+def propose_radar(s: Session, *, topic: str, research_question: str = "", question_tracking: bool = False, description: str = "",
                   terms: Optional[List[str]] = None, exclude: Optional[List[str]] = None,
                   methods: Optional[List[str]] = None, seed_papers: Optional[List[str]] = None,
                   publication_types: Optional[List[str]] = None, sources: Optional[List[str]] = None,
@@ -96,7 +96,8 @@ def propose_radar(s: Session, *, topic: str, research_question: str = "", descri
     try:
         cfg = RadarConfig.model_validate({
             "radar_id": rid, "radar_name": topic, "description": description.strip(),
-            "research_question": research_question.strip(), "queries": [t for t in (terms or []) if t.strip()] or [topic],
+            "research_question": research_question.strip(), "question_tracking": question_tracking,
+            "queries": [t for t in (terms or []) if t.strip()] or [topic],
             "exclude": list(exclude or []), "methods_profile": list(methods or []), "seed_papers": list(seed_papers or []),
             "publication_types": list(publication_types or []),
             "sources": list(sources or ["pubmed", "openalex", "europepmc", "crossref"]),
@@ -606,6 +607,52 @@ def library(s: Session, radar_id: Optional[str] = None) -> List[Dict[str, Any]]:
 
 
 # -------------------------
+# Citations and Zotero (plan task 37)
+# -------------------------
+
+def citations(s: Session, paper_ids: List[str]) -> List[Any]:
+    """The papers as :class:`carousel.citations.Citation`, in the order given, merges followed and repeats dropped."""
+    from carousel.citations import Citation
+
+    current = _resolve_merged(s, paper_ids)
+    order = list(dict.fromkeys(current[pid] for pid in paper_ids))
+    ids = _identifiers(s, order)
+    authors: Dict[str, List[str]] = {}
+    for pid, name in s.execute(select(m.PaperAuthor.paper_id, m.Author.name).join(m.Author)
+                               .where(m.PaperAuthor.paper_id.in_(order)).order_by(m.PaperAuthor.position)):
+        authors.setdefault(pid, []).append(name)
+    rows = {p.id: p for p in s.scalars(select(m.Paper).where(m.Paper.id.in_(order)))}
+    return [Citation.build(
+        pid, title=p.title, authors=authors.get(pid, []), venue=p.venue,
+        dates={"published": p.published, "first_online": p.first_online, "preprint_posted": p.preprint_posted},
+        identifiers=ids.get(pid, {}), url=p.url, language=p.language, publication_types=p.publication_types or [],
+        is_retracted=p.is_retracted) for pid in order if (p := rows.get(pid)) is not None]
+
+
+def library_citations(s: Session, radar_id: Optional[str] = None) -> List[Any]:
+    return citations(s, [x["paper_id"] for x in library(s, radar_id)])
+
+
+def run_citations(s: Session, run_id: str) -> List[Any]:
+    if s.get(m.RecommendationRun, run_id) is None:
+        raise NotFound(f"run {run_id!r}")
+    return citations(s, list(s.scalars(select(m.RecommendationItem.paper_id).where(m.RecommendationItem.run_id == run_id)
+                                       .order_by(m.RecommendationItem.rank))))
+
+
+def add_zotero_seeds(s: Session, radar_id: str, client: Any, collection: Optional[str] = None) -> Dict[str, Any]:
+    """Add a Zotero collection's DOIs to the radar's seed papers (a new config version when any is new)."""
+    cfg = radar_config(s, radar_id)
+    dois, without = client.collection_dois(collection)
+    added = [d for d in dois if d not in cfg.seed_papers]
+    if added:
+        data = cfg.model_dump(mode="json")
+        upsert_radar(s, RadarConfig.model_validate({**data, "schema_version": 2, "seed_papers": [*cfg.seed_papers, *added]}))
+    return {"radar_id": radar_id, "added": added, "already_seeds": [d for d in dois if d not in added],
+            "without_doi": without}
+
+
+# -------------------------
 # Digests (plan task 20)
 # -------------------------
 
@@ -782,6 +829,15 @@ def _findings(s: Session, paper_id: str, n: int = 2) -> List[Dict[str, Any]]:
              "coverage": (e.coverage or {}).get("scope")} for c in claims[:n] if c.get("evidence")]
 
 
+def _event_findings(s: Session, e: m.ResearchEvent, p: Optional[m.Paper]) -> List[Dict[str, Any]]:
+    if e.type == "scientific_evidence_update":  # the findings it was derived from, not the newest extraction's
+        ev = e.evidence or {}
+        return [{**{k: f.get(k) for k in ("text", "quote", "passage_id", "section")},
+                 "provider": (ev.get("extraction") or {}).get("provider"), "coverage": ev.get("coverage")}
+                for f in ev.get("findings") or []]
+    return _findings(s, p.id) if p is not None and e.type == "new_publication" else []
+
+
 def _event_out(s: Session, e: m.ResearchEvent, p: Optional[m.Paper]) -> Dict[str, Any]:
     doi = _identifiers(s, [p.id]).get(p.id, {}).get("doi") if p else None
     if e.type in TOPIC_EVENT_TYPES:
@@ -797,7 +853,7 @@ def _event_out(s: Session, e: m.ResearchEvent, p: Optional[m.Paper]) -> Dict[str
         "venue": p.venue if p else None, "earliest_public_date": p.earliest_public_date if p else None, "doi": doi,
         "url": p.url if p else None, "is_retracted": p.is_retracted if p else None, "evidence": e.evidence,
         "events_version": e.events_version, "papers": papers,
-        "findings": _findings(s, p.id) if p is not None and e.type == "new_publication" else [],
+        "findings": _event_findings(s, e, p),
     }
 
 

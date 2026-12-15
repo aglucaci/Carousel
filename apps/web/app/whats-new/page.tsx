@@ -23,6 +23,17 @@ function Summary({ e }: { e: ResearchEvent }) {
           ) : null}
         </>
       );
+    case "scientific_evidence_update":
+      return (
+        <>
+          Reports, on &ldquo;{ev.question}&rdquo;:
+          {e.findings?.length ? (
+            <span className="mt-1 block text-text">
+              &ldquo;{e.findings[0].quote}&rdquo; <span className="text-muted">({e.findings[0].section ?? "abstract"})</span>
+            </span>
+          ) : null}
+        </>
+      );
     case "topic_acceleration":
       return (
         <>
@@ -73,6 +84,7 @@ function Events({ radarId }: { radarId: string }) {
     <div className="space-y-8">
       {GROUPS.map((g) => {
         const items = data.filter((e) => g.types.includes(e.type));
+        if (g.key === "question" && items.length === 0) return null; // only radars that track their question have these
         return (
           <section key={g.key} data-testid={`group-${g.key}`} aria-labelledby={`h-${g.key}`}>
             <h2 id={`h-${g.key}`} className="font-serif text-lg font-semibold">

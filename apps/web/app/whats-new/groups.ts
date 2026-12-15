@@ -9,6 +9,12 @@ export const GROUPS: { key: string; title: string; help: string; types: Research
     types: ["new_publication"],
   },
   {
+    key: "question",
+    title: "Your research question",
+    help: "New papers reporting a finding on your question's subject, for radars that track it. It does not say whether they support or contradict anything.",
+    types: ["scientific_evidence_update"],
+  },
+  {
     key: "methods",
     title: "Emerging methods",
     help: "One of your radar's methods appearing in a topic's recent papers for the first time.",
@@ -37,6 +43,7 @@ export const GROUPS: { key: string; title: string; help: string; types: Research
 export const KIND: Record<string, { label: string; tone: "accent" | "warn" | "bad" | "neutral" }> = {
   new_publication: { label: "New publication", tone: "accent" },
   topic_acceleration: { label: "Growing", tone: "accent" },
+  scientific_evidence_update: { label: "On your question", tone: "accent" },
   new_methodological_connection: { label: "New method", tone: "accent" },
   split: { label: "Topic split", tone: "neutral" },
   merge: { label: "Topics joined", tone: "neutral" },
@@ -54,7 +61,10 @@ export const KIND: Record<string, { label: string; tone: "accent" | "warn" | "ba
 
 export function kindOf(e: ResearchEvent) {
   const k =
-    e.type === "new_publication" || e.type === "topic_acceleration" || e.type === "new_methodological_connection"
+    e.type === "new_publication" ||
+    e.type === "topic_acceleration" ||
+    e.type === "new_methodological_connection" ||
+    e.type === "scientific_evidence_update"
       ? e.type
       : (e.kind ?? "revision");
   return KIND[k] ?? { label: k.replaceAll("_", " "), tone: "warn" as const };

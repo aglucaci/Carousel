@@ -231,6 +231,53 @@ class AcceptanceFlowTests(ApiTestCase):
         self.assertEqual(r.json()["state"]["save"], [])
         self.assertEqual(self.get("/library").json(), [])
 
+    def test_citation_files(self) -> None:
+        import bibtexparser
+        import rispy
+
+        self.post("/radars", {"config": RADAR})
+        run = self.scan()
+        items = self.get("/radars/escape/papers").json()["items"]
+        r = self.get(f"/runs/{run}/citations", format="csl")
+        self.assertEqual([x["id"] for x in r.json()], [i["paper_id"] for i in items])
+        self.assertIn(f'filename="{run}.json"', r.headers["content-disposition"])
+        self.assertEqual(self.get("/library/citations").text, "")
+        for i in items[:2]:
+            self.post("/feedback", {"radar_id": "escape", "paper_id": i["paper_id"], "action": "save"})
+        bib = bibtexparser.loads(self.get("/library/citations").text).entries
+        ris = rispy.loads(self.get("/library/citations", format="ris", radar_id="escape").text)
+        self.assertEqual({x["id"] for x in ris}, {i["paper_id"] for i in items[:2]})
+        self.assertEqual({x.get("doi") for x in bib}, {x.get("doi") for x in ris})
+        self.assertEqual(self.get("/library/citations", format="endnote").status_code, 422)
+        self.assertEqual(self.get("/runs/nope/citations").status_code, 404)
+
+    def test_zotero(self) -> None:
+        from carousel.core.config import RadarConfig
+        from test_zotero import COLL, FakeZotero, client
+
+        with mock.patch.dict(os.environ, {"ZOTERO_API_KEY": "", "ZOTERO_LIBRARY": ""}):
+            self.assertFalse(self.get("/integrations/zotero").json()["configured"])
+            r = self.post("/library/zotero")
+            self.assertEqual((r.status_code, "ZOTERO_API_KEY" in r.json()["detail"]), (503, True))
+        z = FakeZotero([{"itemType": "journalArticle", "DOI": "10.5555/seed", "collections": [COLL]}])
+        app = create_app(self.app.state.settings, queue=self.queue, zotero=lambda: client(z))
+        self.addCleanup(app.state.engine.dispose)
+        self.client = TestClient(app)
+        status = self.get("/integrations/zotero").json()
+        self.assertEqual((status["configured"], status["library"]), (True, "users/42"))
+        self.post("/radars", {"config": RADAR})
+        self.scan()
+        item = self.get("/radars/escape/papers").json()["items"][0]
+        self.post("/feedback", {"radar_id": "escape", "paper_id": item["paper_id"], "action": "save"})
+        self.assertEqual(self.post("/library/zotero", {"radar_id": "escape"}).json()["created"], [item["paper_id"]])
+        self.assertEqual(self.post("/library/zotero").json()["already_there"], [item["paper_id"]])
+        self.assertEqual(self.post("/library/zotero", {"collection": "ZZZZ9999"}).status_code, 502)
+        r = self.post("/radars/escape/seed-papers/zotero").json()
+        self.assertIn("10.5555/seed", r["added"])
+        self.assertEqual(self.post("/radars/escape/seed-papers/zotero").json()["added"], [])
+        cfg = RadarConfig.model_validate(self.get("/radars/escape").json()["config"])
+        self.assertIn("10.5555/seed", cfg.seed_papers)
+
     def test_merged_paper_redirects(self) -> None:
         self.post("/radars", {"config": RADAR})
         self.scan()
@@ -269,6 +316,13 @@ class ProposalTests(ApiTestCase):
         self.assertEqual(created.json()["config"], cfg)
         again = self.post("/radars/proposal", {"topic": "Immune escape"}).json()
         self.assertEqual(again["config"]["radar_id"], "immune-escape-2")
+
+    def test_question_tracking_is_opt_in(self) -> None:
+        body = {"topic": "Immune escape", "research_question": "Which lineages escape vaccines?"}
+        self.assertFalse(self.post("/radars/proposal", body).json()["config"]["question_tracking"])
+        self.assertTrue(self.post("/radars/proposal", {**body, "question_tracking": True}).json()["config"]["question_tracking"])
+        r = self.post("/radars/proposal", {"topic": "Immune escape", "question_tracking": True})
+        self.assertEqual((r.status_code, "research_question" in r.json()["detail"]), (422, True))
 
     def test_options_and_errors(self) -> None:
         r = self.post("/radars/proposal", {"topic": "tumour evolution", "terms": ["clonal evolution", "tumor phylogeny"],
