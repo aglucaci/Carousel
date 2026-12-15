@@ -609,6 +609,49 @@ def cmd_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_eval_transfer(args: argparse.Namespace) -> int:
+    from carousel.evaluation.transfer import evaluate, load, report_markdown, write_report
+
+    try:
+        report = evaluate(load(args.judgments))
+    except (OSError, ValueError) as exc:
+        print(f"FAIL {exc}", file=sys.stderr)
+        return 1
+    if args.out:
+        for path in write_report(report, args.out):
+            print(f"wrote {path}")
+    else:
+        print(report_markdown(report))
+    return 0
+
+
+def cmd_eval_transfer_sheet(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from carousel.database import StoreError
+    from carousel.evaluation.transfer import hypotheses, to_sheet
+
+    try:
+        store = _open_store(args.store)
+    except (FileNotFoundError, StoreError) as exc:
+        print(f"FAIL {exc}", file=sys.stderr)
+        return 1
+    with store:
+        runs = sorted(store.list_runs(args.radar), key=lambda r: r["started_at"], reverse=True)
+        rows = hypotheses(store.get_run(r["run_id"]) for r in runs)
+    if not rows:
+        print("FAIL no method transfers have been offered yet (they need methods_profile and carousel topicmap fit)", file=sys.stderr)
+        return 1
+    for who in args.annotator:
+        path = Path(f"{args.out}-{'-'.join(who.split()).replace('/', '-')}.csv")
+        if path.exists():
+            print(f"FAIL {path} exists; it may hold judgments, so it is not replaced", file=sys.stderr)
+            return 1
+        path.write_text(to_sheet(rows, who), encoding="utf-8-sig")  # the mark makes spreadsheets read it as UTF-8
+        print(f"wrote {path} ({len(rows)} to judge)")
+    return 0
+
+
 def cmd_runs(args: argparse.Namespace) -> int:
     from carousel.database import StoreError
 
@@ -1002,6 +1045,16 @@ def build_parser() -> argparse.ArgumentParser:
     ed.add_argument("--out", metavar="PREFIX", help="Write PREFIX.md and PREFIX.json (default: Markdown to stdout)")
     ed.add_argument("--replay", metavar="FIXTURE.json", help="Answer count requests from recorded HTTP (no network)")
     ed.set_defaults(func=cmd_eval)
+    et = evs.add_parser("transfer", help="Method Transfer: precision at K and agreement from expert judgments")
+    et.add_argument("judgments", nargs="+", metavar="FILE", help="The API's judgments.json, or annotators' filled-in CSV sheets")
+    et.add_argument("--out", metavar="PREFIX", help="Write PREFIX.md and PREFIX.json (default: Markdown to stdout)")
+    et.set_defaults(func=cmd_eval_transfer)
+    es = evs.add_parser("transfer-sheet", help="Blank judgment sheets (CSV), one per annotator, from a store's runs")
+    es.add_argument("--store", default="carousel.db")
+    es.add_argument("--radar", metavar="RADAR_ID", help="Only this radar's transfers")
+    es.add_argument("--annotator", action="append", required=True, metavar="NAME", help="Repeat for each annotator")
+    es.add_argument("--out", metavar="PREFIX", default="transfers", help="Writes PREFIX-NAME.csv (default: transfers)")
+    es.set_defaults(func=cmd_eval_transfer_sheet)
 
     ru = sub.add_parser("runs", help="List stored runs")
     ru.add_argument("--store", default="carousel.db")

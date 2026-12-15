@@ -245,6 +245,7 @@ export type Explanation = {
     earliest_public_date?: string | null;
     paper?: PaperSummary;
     graph?: GraphFeature;
+    transfer?: TransferFeature;
     [key: string]: unknown;
   };
   flags: string[];
@@ -255,6 +256,19 @@ export type Explanation = {
   inactive_signals: Record<string, string>;
   source_coverage: Coverage[];
   executed_at: string;
+};
+
+export type TransferFeature = {
+  status: string;
+  method?: string;
+  field?: string;
+  field_topic?: string;
+  distance?: number;
+  citation_proximity?: number | null;
+  quote?: string;
+  passage_id?: string;
+  section?: string;
+  question?: string;
 };
 
 export type GraphLink = { paper_id: string; title?: string | null; anchor: "seed" | "feedback" };
@@ -428,6 +442,25 @@ export type ExploreGraph = {
   stats: Record<string, number>;
 };
 
+/** A Method Transfer to judge (plan task 36), with this annotator's own judgment only. */
+export type TransferLabel = "useful" | "plausible" | "not_a_transfer";
+export type TransferItem = {
+  key: string;
+  radar_id: string;
+  paper_id: string;
+  title?: string | null;
+  doi?: string | null;
+  url?: string | null;
+  method: string;
+  field?: string | null;
+  question: string;
+  quote?: string | null;
+  section?: string | null;
+  judgment?: TransferLabel | null;
+  note?: string | null;
+  judged_at?: string | null;
+};
+
 export const client = {
   radars: () => api<Radar[]>("/radars"),
   radar: (id: string) => api<Radar>(`/radars/${encodeURIComponent(id)}`),
@@ -469,6 +502,12 @@ export const client = {
   zotero: () => api<ZoteroStatus>("/integrations/zotero"),
   pushToZotero: (radarId?: string) =>
     api<ZoteroPush>("/library/zotero", { method: "POST", body: radarId ? { radar_id: radarId } : {} }),
+  transferQueue: (annotator: string, radarId?: string) =>
+    api<{ annotator: string; items: TransferItem[]; judged: number }>(
+      `/transfers/queue?annotator=${encodeURIComponent(annotator)}${radarId ? `&radar_id=${encodeURIComponent(radarId)}` : ""}`,
+    ),
+  judgeTransfer: (body: { key: string; annotator: string; judgment: TransferLabel; note: string | null }) =>
+    api<{ judgment: TransferLabel; note?: string | null; judged_at: string }>("/transfers/judgments", { method: "POST", body }),
 };
 
 /** Load data on mount (and when `deps` change); `reload()` refetches without clearing what is shown. */

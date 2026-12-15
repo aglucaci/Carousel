@@ -2482,6 +2482,295 @@
         "title": "TopicTrendsOut",
         "type": "object"
       },
+      "TransferJudgmentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "annotator": {
+            "description": "Who is judging: a name or initials, the same each time",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[\\w .'-]+$",
+            "title": "Annotator",
+            "type": "string"
+          },
+          "judgment": {
+            "description": "useful: worth following up for the question; plausible: could apply; not_a_transfer: doesn't apply, doesn't use the method, or isn't another field",
+            "enum": [
+              "useful",
+              "plausible",
+              "not_a_transfer"
+            ],
+            "title": "Judgment",
+            "type": "string"
+          },
+          "key": {
+            "description": "The hypothesis, from the review queue",
+            "title": "Key",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "key",
+          "annotator",
+          "judgment"
+        ],
+        "title": "TransferJudgmentIn",
+        "type": "object"
+      },
+      "TransferJudgmentOut": {
+        "properties": {
+          "annotator": {
+            "title": "Annotator",
+            "type": "string"
+          },
+          "judged_at": {
+            "format": "date-time",
+            "title": "Judged At",
+            "type": "string"
+          },
+          "judgment": {
+            "enum": [
+              "useful",
+              "plausible",
+              "not_a_transfer"
+            ],
+            "title": "Judgment",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "paper_id": {
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "radar_id": {
+            "title": "Radar Id",
+            "type": "string"
+          },
+          "ranking_version": {
+            "description": "The versions that made the hypothesis judged",
+            "title": "Ranking Version",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "shared_version": {
+            "title": "Shared Version",
+            "type": "string"
+          },
+          "transfer_version": {
+            "title": "Transfer Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "annotator",
+          "radar_id",
+          "run_id",
+          "paper_id",
+          "judgment",
+          "judged_at",
+          "ranking_version",
+          "transfer_version",
+          "shared_version"
+        ],
+        "title": "TransferJudgmentOut",
+        "type": "object"
+      },
+      "TransferQueueItem": {
+        "properties": {
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "judged_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judged At"
+          },
+          "judgment": {
+            "anyOf": [
+              {
+                "enum": [
+                  "useful",
+                  "plausible",
+                  "not_a_transfer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "This annotator's own latest judgment",
+            "title": "Judgment"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "paper_id": {
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "radar_id": {
+            "title": "Radar Id",
+            "type": "string"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "key",
+          "radar_id",
+          "paper_id",
+          "method",
+          "question"
+        ],
+        "title": "TransferQueueItem",
+        "type": "object"
+      },
+      "TransferQueueOut": {
+        "properties": {
+          "annotator": {
+            "title": "Annotator",
+            "type": "string"
+          },
+          "items": {
+            "description": "In a fixed order per annotator, unrelated to the ranking",
+            "items": {
+              "$ref": "#/components/schemas/TransferQueueItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "judged": {
+            "title": "Judged",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "annotator",
+          "items",
+          "judged"
+        ],
+        "title": "TransferQueueOut",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -4547,6 +4836,245 @@
         "summary": "Run Citations",
         "tags": [
           "citations"
+        ]
+      }
+    },
+    "/api/v1/transfers/judgments": {
+      "post": {
+        "description": "Record a judgment, with the versions that made the hypothesis. Judging again replaces it; both are kept.",
+        "operationId": "judge_transfer_api_v1_transfers_judgments_post",
+        "parameters": [
+          {
+            "description": "Bearer token, when the server sets one",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token, when the server sets one",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferJudgmentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferJudgmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Judge Transfer",
+        "tags": [
+          "evaluation"
+        ]
+      }
+    },
+    "/api/v1/transfers/judgments.json": {
+      "get": {
+        "description": "Every annotator's judgments, for `carousel eval transfer` (identifiers and labels; no quotes).",
+        "operationId": "transfer_judgments_api_v1_transfers_judgments_json_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "radar_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Radar Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Transfer Judgments Api V1 Transfers Judgments Json Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Transfer Judgments",
+        "tags": [
+          "evaluation"
+        ]
+      }
+    },
+    "/api/v1/transfers/queue": {
+      "get": {
+        "description": "Method Transfers for one annotator to judge. Shows only their own judgments, so annotators stay independent.",
+        "operationId": "transfer_queue_api_v1_transfers_queue_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "annotator",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[\\w .'-]+$",
+              "title": "Annotator",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radar_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Radar Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferQueueOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Transfer Queue",
+        "tags": [
+          "evaluation"
+        ]
+      }
+    },
+    "/api/v1/transfers/sheet.csv": {
+      "get": {
+        "description": "One annotator's sheet, to judge in a spreadsheet instead; `carousel eval transfer` reads it filled in.",
+        "operationId": "transfer_sheet_api_v1_transfers_sheet_csv_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "annotator",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[\\w .'-]+$",
+              "title": "Annotator",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radar_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Radar Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {},
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Transfer Sheet",
+        "tags": [
+          "evaluation"
         ]
       }
     }

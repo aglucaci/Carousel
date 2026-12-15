@@ -653,6 +653,62 @@ def add_zotero_seeds(s: Session, radar_id: str, client: Any, collection: Optiona
 
 
 # -------------------------
+# Method Transfer judgments (plan task 36)
+# -------------------------
+
+def transfer_hypotheses(s: Session, radar_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Every Method Transfer the stored runs offered, newest run first, with each annotator's latest judgment."""
+    from carousel.evaluation.transfer import hypotheses
+    from carousel.ranking.transfer import HYPOTHESIS_FLAG
+
+    q = (select(m.RecommendationRun, m.RecommendationItem)
+         .join(m.RecommendationItem, m.RecommendationItem.run_id == m.RecommendationRun.id)
+         .where(m.RecommendationItem.flags.contains([HYPOTHESIS_FLAG])))
+    jq = select(m.TransferJudgment).order_by(m.TransferJudgment.at, m.TransferJudgment.id)
+    if radar_id is not None:
+        _radar(s, radar_id)
+        q, jq = q.where(m.RecommendationRun.radar_id == radar_id), jq.where(m.TransferJudgment.radar_id == radar_id)
+    runs: Dict[str, Dict[str, Any]] = {}
+    for run, it in s.execute(q.order_by(m.RecommendationRun.executed_at.desc(), m.RecommendationRun.id, m.RecommendationItem.rank)):
+        runs.setdefault(run.id, {"run_id": run.id, "radar_id": run.radar_id, "ranking_version": run.ranking_version,
+                                 "ranking": run.ranking, "items": []})["items"].append(
+            {"paper_id": it.paper_id, "rank": it.rank, "flags": it.flags, "components": it.features, "details": it.explanation})
+    out = hypotheses(runs.values())
+    by_key = {h["key"]: h for h in out}
+    for j in s.scalars(jq):
+        if j.hypothesis_key in by_key:  # in time order: the latest wins
+            by_key[j.hypothesis_key]["judgments"][j.annotator] = {
+                "judgment": j.judgment, "note": j.note, "judged_at": j.at.astimezone(dt.timezone.utc).isoformat()}
+    return out
+
+
+def transfer_queue(s: Session, annotator: str, radar_id: Optional[str] = None) -> Dict[str, Any]:
+    """What ``annotator`` can judge, in an order of their own, with only their own judgments (nobody else's)."""
+    from carousel.evaluation.transfer import in_order_for
+
+    rows = in_order_for(annotator, transfer_hypotheses(s, radar_id))
+    items = [{**{k: h[k] for k in ("key", "radar_id", "paper_id", "title", "doi", "url", "method", "field", "question",
+                                   "quote", "section")},
+              **{k: (h["judgments"].get(annotator) or {}).get(k) for k in ("judgment", "note", "judged_at")}} for h in rows]
+    return {"annotator": annotator, "items": items, "judged": sum(1 for x in items if x["judgment"])}
+
+
+def judge_transfer(s: Session, *, key: str, annotator: str, judgment: str, note: Optional[str] = None,
+                   at: Optional[dt.datetime] = None) -> Dict[str, Any]:
+    h = next((x for x in transfer_hypotheses(s) if x["key"] == key), None)
+    if h is None:
+        raise NotFound(f"method transfer {key!r}")
+    row = m.TransferJudgment(
+        annotator=annotator, hypothesis_key=key, radar_id=h["radar_id"], run_id=h["offers"][0]["run_id"],
+        paper_id=h["paper_id"], judgment=judgment, note=(note or "").strip() or None, ranking_version=h["ranking_version"],
+        transfer_version=h["transfer_version"], shared_version=h["shared_version"], at=at or dt.datetime.now(dt.timezone.utc))
+    s.add(row)
+    s.flush()
+    return {k: getattr(row, k) for k in ("annotator", "radar_id", "run_id", "paper_id", "judgment", "note", "ranking_version",
+                                         "transfer_version", "shared_version")} | {"key": key, "judged_at": row.at}
+
+
+# -------------------------
 # Digests (plan task 20)
 # -------------------------
 

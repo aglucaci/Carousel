@@ -1,0 +1,192 @@
+{
+ "format": "carousel-transfer-judgments-1",
+ "hypotheses": [
+  {
+   "key": "h1",
+   "radar_id": "escape",
+   "paper_id": "cp_h1",
+   "method": "deep mutational scanning",
+   "field_topic": "t1",
+   "question": "Q?",
+   "ranking_version": "0.3.0",
+   "transfer_version": "transfer-1",
+   "shared_version": "topics-shared-1",
+   "doi": "10.5555/h1",
+   "title": "Paper h1",
+   "field": "soil",
+   "distance": 0.6,
+   "discovery": 1.0,
+   "offers": [
+    {
+     "run_id": "run_a",
+     "position": 1
+    },
+    {
+     "run_id": "run_b",
+     "position": 1
+    }
+   ],
+   "judgments": {
+    "ann": {
+     "judgment": "useful",
+     "note": null
+    },
+    "ben": {
+     "judgment": "useful",
+     "note": null
+    }
+   }
+  },
+  {
+   "key": "h2",
+   "radar_id": "escape",
+   "paper_id": "cp_h2",
+   "method": "deep mutational scanning",
+   "field_topic": "t1",
+   "question": "Q?",
+   "ranking_version": "0.3.0",
+   "transfer_version": "transfer-1",
+   "shared_version": "topics-shared-1",
+   "doi": "10.5555/h2",
+   "title": "Paper h2",
+   "field": "soil",
+   "distance": 0.6,
+   "discovery": 1.0,
+   "offers": [
+    {
+     "run_id": "run_a",
+     "position": 2
+    }
+   ],
+   "judgments": {
+    "ann": {
+     "judgment": "plausible",
+     "note": null
+    },
+    "ben": {
+     "judgment": "useful",
+     "note": null
+    }
+   }
+  },
+  {
+   "key": "h3",
+   "radar_id": "escape",
+   "paper_id": "cp_h3",
+   "method": "deep mutational scanning",
+   "field_topic": "t1",
+   "question": "Q?",
+   "ranking_version": "0.3.0",
+   "transfer_version": "transfer-1",
+   "shared_version": "topics-shared-1",
+   "doi": "10.5555/h3",
+   "title": "Paper h3",
+   "field": "soil",
+   "distance": 0.6,
+   "discovery": 1.0,
+   "offers": [
+    {
+     "run_id": "run_a",
+     "position": 3
+    }
+   ],
+   "judgments": {
+    "ann": {
+     "judgment": "not_a_transfer",
+     "note": null
+    },
+    "ben": {
+     "judgment": "not_a_transfer",
+     "note": null
+    }
+   }
+  },
+  {
+   "key": "h4",
+   "radar_id": "escape",
+   "paper_id": "cp_h4",
+   "method": "deep mutational scanning",
+   "field_topic": "t1",
+   "question": "Q?",
+   "ranking_version": "0.3.0",
+   "transfer_version": "transfer-1",
+   "shared_version": "topics-shared-1",
+   "doi": "10.5555/h4",
+   "title": "Paper h4",
+   "field": "soil",
+   "distance": 0.6,
+   "discovery": 1.0,
+   "offers": [
+    {
+     "run_id": "run_a",
+     "position": 4
+    }
+   ],
+   "judgments": {
+    "ann": {
+     "judgment": "useful",
+     "note": null
+    },
+    "ben": {
+     "judgment": "plausible",
+     "note": null
+    }
+   }
+  },
+  {
+   "key": "h5",
+   "radar_id": "escape",
+   "paper_id": "cp_h5",
+   "method": "deep mutational scanning",
+   "field_topic": "t1",
+   "question": "Q?",
+   "ranking_version": "0.3.0",
+   "transfer_version": "transfer-1",
+   "shared_version": "topics-shared-1",
+   "doi": "10.5555/h5",
+   "title": "Paper h5",
+   "field": "soil",
+   "distance": 0.6,
+   "discovery": 1.0,
+   "offers": [
+    {
+     "run_id": "run_b",
+     "position": 2
+    }
+   ],
+   "judgments": {
+    "ann": {
+     "judgment": "not_a_transfer",
+     "note": null
+    },
+    "ben": {
+     "judgment": "plausible",
+     "note": null
+    }
+   }
+  },
+  {
+   "key": "h6",
+   "radar_id": "escape",
+   "paper_id": "cp_h6",
+   "method": "deep mutational scanning",
+   "field_topic": "t1",
+   "question": "Q?",
+   "ranking_version": "0.3.0",
+   "transfer_version": "transfer-1",
+   "shared_version": "topics-shared-1",
+   "doi": "10.5555/h6",
+   "title": "Paper h6",
+   "field": "soil",
+   "distance": 0.6,
+   "discovery": 1.0,
+   "offers": [
+    {
+     "run_id": "run_b",
+     "position": 3
+    }
+   ],
+   "judgments": {}
+  }
+ ]
+}

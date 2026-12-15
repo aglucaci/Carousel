@@ -77,8 +77,8 @@ def fit_shared(store: Any, embedder: Any, fitted_at: str, k: Optional[int] = Non
     if previous is not None and model.previous_version is None:
         model.previous_version = previous.classifier_version  # another embedder: not comparable, so no mapping
     model.params["corpus_radars"] = from_radar  # not part of the version: the corpus IDs already are
-    store.save_topic_model(model)
     at = dt.datetime.fromisoformat(fitted_at.replace("Z", "+00:00"))
+    store.save_topic_model(model, at)
     for r in radar_ids(store):
         assign_papers(store, model, embedder, store.radar_paper_ids(r), at)
     return model, True

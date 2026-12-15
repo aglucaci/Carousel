@@ -73,10 +73,15 @@ def verify_quote(passage_id: str, quote: str, index: Mapping[str, Passage]) -> b
     return passage_id in index and normalized(quote).strip(" .") in normalized(index[passage_id].text)
 
 
+def check_claim(claim: Any, passages: Sequence[Passage]) -> str:
+    """The same check for one claim outside an extraction: "" when it holds, else why it fails."""
+    return _check(claim, by_id(passages))
+
+
 def cited(fields: Mapping[str, FieldResult], passages: Sequence[Passage]) -> List[Passage]:
     """Only the passages some claim cites, in input order."""
     used = {e.passage_id for f in fields.values() for c in f.claims for e in c.evidence}
     return [p for p in passages if p.id in used]
 
 
-__all__ = ["MIN_QUOTE_CHARS", "cited", "ground", "verify_quote"]
+__all__ = ["MIN_QUOTE_CHARS", "check_claim", "cited", "ground", "verify_quote"]

@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Any, Dict, List, Literal, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 class _Out(BaseModel):
@@ -301,6 +301,56 @@ class ZoteroSeedsOut(_Out):
     added: List[str] = Field(description="DOIs added to the radar's seed papers")
     already_seeds: List[str]
     without_doi: List[str] = Field(description="Titles of items without a DOI, which cannot be seed papers")
+
+
+Annotator = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64, pattern=r"^[\w .'-]+$")]
+TransferLabel = Literal["useful", "plausible", "not_a_transfer"]
+
+
+class TransferJudgmentIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    key: str = Field(description="The hypothesis, from the review queue")
+    annotator: Annotator = Field(description="Who is judging: a name or initials, the same each time")
+    judgment: TransferLabel = Field(description="useful: worth following up for the question; plausible: could apply; "
+                                                "not_a_transfer: doesn't apply, doesn't use the method, or isn't another field")
+    note: Optional[str] = Field(None, max_length=2000)
+
+
+class TransferJudgmentOut(_Out):
+    key: str
+    annotator: str
+    radar_id: str
+    run_id: str
+    paper_id: str
+    judgment: TransferLabel
+    note: Optional[str] = None
+    judged_at: dt.datetime
+    ranking_version: str = Field(description="The versions that made the hypothesis judged")
+    transfer_version: str
+    shared_version: str
+
+
+class TransferQueueItem(_Out):
+    key: str
+    radar_id: str
+    paper_id: str
+    title: Optional[str] = None
+    doi: Optional[str] = None
+    url: Optional[str] = None
+    method: str
+    field: Optional[str] = None
+    question: str
+    quote: Optional[str] = None
+    section: Optional[str] = None
+    judgment: Optional[TransferLabel] = Field(None, description="This annotator's own latest judgment")
+    note: Optional[str] = None
+    judged_at: Optional[dt.datetime] = None
+
+
+class TransferQueueOut(_Out):
+    annotator: str
+    items: List[TransferQueueItem] = Field(description="In a fixed order per annotator, unrelated to the ranking")
+    judged: int
 
 
 class Health(_Out):

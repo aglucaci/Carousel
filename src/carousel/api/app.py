@@ -384,6 +384,37 @@ def create_app(settings: Optional[Settings] = None, *, queue: Any = None,
         s.commit()
         return out
 
+    # ---- Method Transfer judgments (Study C) ----
+
+    @app.get(f"{API_PREFIX}/transfers/queue", response_model=schemas.TransferQueueOut, tags=["evaluation"])
+    def transfer_queue(annotator: schemas.Annotator, radar_id: Optional[str] = None, s: Session = Depends(session)) -> Any:
+        """Method Transfers for one annotator to judge. Shows only their own judgments, so annotators stay independent."""
+        return services.transfer_queue(s, annotator, radar_id)
+
+    @app.post(f"{API_PREFIX}/transfers/judgments", response_model=schemas.TransferJudgmentOut, status_code=201,
+              tags=["evaluation"], dependencies=[Depends(require_token)])
+    def judge_transfer(body: schemas.TransferJudgmentIn, s: Session = Depends(session)) -> Any:
+        """Record a judgment, with the versions that made the hypothesis. Judging again replaces it; both are kept."""
+        out = services.judge_transfer(s, **body.model_dump())
+        s.commit()
+        return out
+
+    @app.get(f"{API_PREFIX}/transfers/judgments.json", tags=["evaluation"])
+    def transfer_judgments(radar_id: Optional[str] = None, s: Session = Depends(session)) -> dict:
+        """Every annotator's judgments, for `carousel eval transfer` (identifiers and labels; no quotes)."""
+        from carousel.evaluation.transfer import to_dataset
+
+        return to_dataset(services.transfer_hypotheses(s, radar_id))
+
+    @app.get(f"{API_PREFIX}/transfers/sheet.csv", tags=["evaluation"], response_class=PlainTextResponse,
+             responses={200: {"content": {"text/csv": {}}}})
+    def transfer_sheet(annotator: schemas.Annotator, radar_id: Optional[str] = None, s: Session = Depends(session)) -> Any:
+        """One annotator's sheet, to judge in a spreadsheet instead; `carousel eval transfer` reads it filled in."""
+        from carousel.evaluation.transfer import to_sheet
+
+        return PlainTextResponse(to_sheet(services.transfer_hypotheses(s, radar_id), annotator),
+                                 media_type="text/csv; charset=utf-8")
+
     return app
 
 
