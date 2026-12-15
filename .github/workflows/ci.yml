@@ -35,8 +35,17 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U carousel -d carousel_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
+      # For the server guide's examples in tests/test_docs.py, which run a real scan worker.
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       CAROUSEL_TEST_DATABASE_URL: postgresql://carousel:carousel@localhost:5432/carousel_test
+      CAROUSEL_TEST_REDIS_URL: redis://localhost:6379/15
     steps:
       - uses: actions/checkout@v4
 

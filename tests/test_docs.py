@@ -9,7 +9,8 @@ Each guide in ``guide/`` is run like a reader would, its code blocks in order, i
 ``ci="TEXT"``    not run here, because it installs software or starts Docker; TEXT must be in the block and in ``ci.yml``
 
 ``PAPER_ID``, ``RUN_ID``, and ``JOB_ID`` stand for real IDs, and are filled in. A page that uses the server needs
-``CAROUSEL_TEST_DATABASE_URL``, as ``test_postgres.py`` does.
+``CAROUSEL_TEST_DATABASE_URL``, as ``test_postgres.py`` does. It uses the Redis database at ``CAROUSEL_TEST_REDIS_URL``, which
+it **flushes**, or else fakeredis.
 """
 
 import argparse
@@ -37,6 +38,7 @@ from carousel.core.config import load_radar
 REPO = Path(__file__).resolve().parents[1]
 GUIDE = REPO / "guide"
 URL = os.environ.get("CAROUSEL_TEST_DATABASE_URL")
+REDIS_URL = os.environ.get("CAROUSEL_TEST_REDIS_URL")
 sys.path.insert(0, str(REPO))
 try:
     from scripts import build_docs
@@ -65,6 +67,26 @@ def wait_for(what, check, seconds=60):
                 return
         time.sleep(0.3)
     raise AssertionError(f"timed out waiting for {what}")
+
+
+@contextlib.contextmanager
+def fake_redis():
+    from fakeredis import TcpFakeServer
+    from redis import Redis
+
+    server = TcpFakeServer(("127.0.0.1", free_port()), server_type="redis")
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"redis://127.0.0.1:{server.server_address[1]}/0"
+    try:
+        with Redis.from_url(url) as r:
+            try:
+                r.client_info()  # a worker asks this first; redis-py 8.1 (the newest for Python 3.10) can't read the fake's answer
+            except ValueError:
+                raise unittest.SkipTest("this redis-py can't use fakeredis for a worker: set CAROUSEL_TEST_REDIS_URL") from None
+        yield url
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 class Reader:
@@ -184,18 +206,17 @@ class ExampleTests(unittest.TestCase):
 
     @unittest.skipUnless(URL, "set CAROUSEL_TEST_DATABASE_URL to run the server guide")
     def test_server_guide(self) -> None:
-        from fakeredis import TcpFakeServer
+        from redis import Redis
 
         from carousel.database import postgres
 
         postgres.downgrade(URL)
-        server = TcpFakeServer(("127.0.0.1", free_port()), server_type="redis")
-        threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            self.read("server.md", redis=f"redis://127.0.0.1:{server.server_address[1]}/0")
+            with contextlib.nullcontext(REDIS_URL) if REDIS_URL else fake_redis() as redis_url:
+                with Redis.from_url(redis_url) as r:
+                    r.flushdb()
+                self.read("server.md", redis=redis_url)
         finally:
-            server.shutdown()
-            server.server_close()
             postgres.downgrade(URL)
 
     def test_blocks_not_run_here_are_run_by_ci(self) -> None:
