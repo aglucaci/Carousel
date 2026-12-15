@@ -1,4 +1,4 @@
-"""Stages B-E of the recommendation engine (CAROUSEL_PLAN.md §4), ``ranking_version`` 0.3.0.
+"""Stages B-E of the recommendation engine (CAROUSEL_PLAN.md §4), ``ranking_version`` 0.4.0.
 
 Input: a :class:`~carousel.search.candidates.CandidateSet` and the radar.
 Output: a :class:`Ranking` whose every item carries the features that put it
@@ -39,7 +39,11 @@ without anchors with citation data ranks exactly as under 0.1.0;
 distant field of the shared topic map, with a grounded quote, offered as a
 hypothesis (flag ``method_transfer_hypothesis``). Such a paper joins the
 selection pool whatever its relevance. Without a shared map fitted before the
-scan, ``discovery`` is inactive and ranking is as under 0.2.0.
+scan, ``discovery`` is inactive and ranking is as under 0.2.0;
+``0.4.0`` builds a shared radar's profile from every member's feedback (task
+38): a paper counts once per member who saved it or marked it relevant, and
+once per member who marked it not relevant. One person's radar ranks as under
+0.3.0.
 
 Momentum and evidence are reported inactive with a reason, and
 the remaining weights are rescaled. Integrity problems are flags (retracted
@@ -65,7 +69,7 @@ from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Sequence,
 
 from carousel.core.paper import CORRECTING_UPDATES, CanonicalPaper
 from carousel.core.text import search_tokens
-from carousel.feedback import Feedback
+from carousel.feedback import NEGATIVE, POSITIVE, Feedback
 from carousel.ingestion.dedup import is_notice, is_preprint
 from carousel.search.candidates import Candidate, CandidateSet, profile_text
 from carousel.search.embeddings import Embedder, Vector, _normalize, cosine, ensure_embeddings
@@ -78,7 +82,7 @@ if TYPE_CHECKING:  # pragma: no cover
     from carousel.core.config import RadarConfig
     from carousel.database.local import PaperStore
 
-RANKING_VERSION = "0.3.0"
+RANKING_VERSION = "0.4.0"
 
 MODES: Dict[str, Dict[str, Any]] = {
     "focused": {"lambda": 0.85, "multipliers": {"relevance": 1.5, "novelty": 0.5, "method_match": 1.0, "discovery": 0.5}},
@@ -300,6 +304,7 @@ def rank(
         "feedback_positive": len(feedback.positive),
         "feedback_negative": len(feedback.negative),
         "feedback_unresolved": list(feedback.unresolved),
+        **({"feedback_members": feedback.counts()} if feedback.given_by is not None else {}),
     }
 
     # ---- vectors: candidates, history, profile (Rocchio over seeds and feedback) ----
@@ -321,8 +326,10 @@ def rank(
         hist_items = [HistoryItem(pid, hist_papers[pid].first_seen, vectors[pid])
                       for pid in sorted(hist_papers) if pid in vectors]
         [v_profile] = embedder.embed([profile_text(radar)])
-        pos = [vectors[pid] for pid in sorted(seed_ids | set(feedback.positive)) if pid in vectors]
-        neg = [vectors[pid] for pid in feedback.negative if pid in vectors]
+        # One member, one count: a paper three members saved enters the mean three times.
+        pos = [vectors[pid] for pid in sorted(seed_ids | set(feedback.positive)) if pid in vectors
+               for _ in range(feedback.weight(pid, POSITIVE))]
+        neg = [vectors[pid] for pid in feedback.negative if pid in vectors for _ in range(feedback.weight(pid, NEGATIVE))]
         e_u = rocchio(v_profile, pos, neg)
         if any(pid in vectors for pid in feedback.positive + feedback.negative):
             e_base = rocchio(v_profile, [vectors[pid] for pid in sorted(seed_ids) if pid in vectors], [])
@@ -356,7 +363,7 @@ def rank(
             sim_base[c.paper_id] = sb
             relevance_base[c.paper_id] = with_graph(ALPHA * _clip01(sb or 0.0) + BETA * bm, c.paper_id, "value_seeds")
 
-    def nearest_feedback(pid: str, ids: Sequence[str]) -> Optional[Dict[str, Any]]:
+    def nearest_feedback(pid: str, ids: Sequence[str], actions: Tuple[str, ...]) -> Optional[Dict[str, Any]]:
         """The feedback paper most like ``pid``, with the feedback given on it."""
         if pid not in vectors:
             return None
@@ -365,7 +372,8 @@ def rank(
             return None
         sim, f = max(sims, key=lambda x: (x[0], _neg(x[1])))
         return {"paper_id": f, "title": fb_papers[f].title if f in fb_papers else None,
-                "action": feedback.excluded.get(f), "similarity": _r(sim)}
+                "action": next((a for a in feedback.by_paper[f] if a in actions), None), "similarity": _r(sim),
+                **({"by": feedback.givers(f, actions)} if feedback.given_by is not None else {})}
 
     # ---- novelty (no temporal leakage) ----
     nov_raw: Dict[str, float] = {}
@@ -565,8 +573,9 @@ def rank(
                     "relevance_without_feedback": _r(relevance_base[pid]),
                     "relevance_change": _r(comp["relevance"] - relevance_base[pid]),  # type: ignore[operator]
                     "rank_without_feedback": rank_without.get(pid),
-                    "nearest_positive": nearest_feedback(pid, feedback.positive),
-                    "nearest_negative": nearest_feedback(pid, feedback.negative),
+                    **({"members": profile_info["feedback_members"]} if feedback.given_by is not None else {}),
+                    "nearest_positive": nearest_feedback(pid, feedback.positive, POSITIVE),
+                    "nearest_negative": nearest_feedback(pid, feedback.negative, NEGATIVE),
                 }} if relevance_base is not None else {}),
             },
             flags=tuple(flags),

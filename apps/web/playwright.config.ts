@@ -28,7 +28,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: { baseURL: BASE_URL ?? `http://127.0.0.1:${WEB_PORT}`, actionTimeout: 15_000, trace: "retain-on-failure", screenshot: "only-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", testIgnore: "sharing.spec.ts", use: { ...devices["Desktop Chrome"] } },
+    // Last: it gives the server users, after which every other request would need a token.
+    { name: "sharing", testMatch: "sharing.spec.ts", dependencies: ["chromium"], use: { ...devices["Desktop Chrome"] } },
+  ],
   webServer: BASE_URL
     ? []
     : [

@@ -33,6 +33,13 @@ export function PaperMeta({ paper }: { paper: PaperSummary }) {
   );
 }
 
+const GIVEN: Record<string, string> = {
+  save: "Saved",
+  dismiss: "Dismissed",
+  relevant: "Marked relevant",
+  irrelevant: "Marked not relevant",
+};
+
 export function PaperCard({
   paperId,
   rank,
@@ -44,6 +51,8 @@ export function PaperCard({
   saved,
   dismissed,
   busy,
+  readOnly,
+  membersFeedback,
   onSave,
   onDismiss,
   onWhy,
@@ -58,6 +67,10 @@ export function PaperCard({
   saved: boolean;
   dismissed: boolean;
   busy?: boolean;
+  /** A viewer's card: no saving or dismissing. */
+  readOnly?: boolean;
+  /** The other members' feedback on a shared radar. */
+  membersFeedback?: { name: string; action: string }[];
   onSave: () => void;
   onDismiss: () => void;
   onWhy: () => void;
@@ -92,6 +105,11 @@ export function PaperCard({
               {why}.
             </p>
           )}
+          {!!membersFeedback?.length && (
+            <p data-testid="members-feedback" className="mt-1 text-sm text-muted">
+              {membersFeedback.map((f) => `${GIVEN[f.action] ?? f.action} by ${f.name}`).join("; ")}.
+            </p>
+          )}
           {((arrival && arrival !== "seen_before") || flags.length > 0) && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {arrival === "newly_published" && (
@@ -119,12 +137,16 @@ export function PaperCard({
               <Button variant="ghost" onClick={onWhy}>
                 Why this paper?
               </Button>
-              <Button onClick={onDismiss} disabled={busy}>
-                Dismiss
-              </Button>
-              <Button variant={saved ? "primary" : "secondary"} aria-pressed={saved} onClick={onSave} disabled={busy}>
-                {saved ? "Saved" : "Save"}
-              </Button>
+              {!readOnly && (
+                <>
+                  <Button onClick={onDismiss} disabled={busy}>
+                    Dismiss
+                  </Button>
+                  <Button variant={saved ? "primary" : "secondary"} aria-pressed={saved} onClick={onSave} disabled={busy}>
+                    {saved ? "Saved" : "Save"}
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </div>

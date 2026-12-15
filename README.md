@@ -51,7 +51,7 @@ changed in my field, why does it matter, and what should I read next?"**
 | **Connectors** | [`src/carousel/connectors/`](src/carousel/connectors/) | PubMed and OpenAlex searches that return source records plus a coverage report (matches available, retrieved, truncated and why, requests, OpenAlex credits). Bounded windows only, with a per-run OpenAlex credit budget and an on-disk cache. OpenAlex searches scholarly work types only |
 | **Duplicate detection** | [`src/carousel/ingestion/dedup.py`](src/carousel/ingestion/dedup.py), `carousel review` | Exact identifiers first (DOI, PMID, PMCID, OpenAlex, arXiv), then cautious title/author/year matching that merges automatically only when every check passes. Uncertain pairs, preprint/published versions, and identifier clashes go to a review queue; every merge is logged and can be split again |
 | **Candidate retrieval** | [`src/carousel/search/`](src/carousel/search/) | BM25 over titles and abstracts, semantic similarity to the radar's profile, and source-query hits, after recorded hard filters (retracted, date window, type, excluded terms). Embeddings are cached per paper and model version. Real semantic search needs `pip install "carousel-research[semantic]"` |
-| **Ranker** | [`src/carousel/ranking/`](src/carousel/ranking/) | `ranking_version` 0.3.0: relevance (with a citation-graph term for radars with seed papers), novelty against only earlier-observed papers (guarded against temporal leakage), method match, and **Method Transfer** (a radar method used in a distant field, offered as a hypothesis); weighted by mode (focused / balanced / exploratory), then diversified with MMR. Every item carries its features and flags |
+| **Ranker** | [`src/carousel/ranking/`](src/carousel/ranking/) | `ranking_version` 0.4.0: relevance (with a citation-graph term for radars with seed papers), novelty against only earlier-observed papers (guarded against temporal leakage), method match, and **Method Transfer** (a radar method used in a distant field, offered as a hypothesis); weighted by mode (focused / balanced / exploratory), then diversified with MMR. Every item carries its features and flags |
 | **Postgres schema (Phase 1B)** | [`src/carousel/database/models.py`](src/carousel/database/models.py), [`migrations/`](src/carousel/database/migrations/) | The spec's production tables on PostgreSQL + pgvector (papers with full-text search, identifiers, sources, authors, embeddings, runs and items, feedback, collections, topics, events), managed with Alembic. `carousel db import-store` and `import-snapshots` copy the engine's history in and verify counts. Needs `pip install "carousel-research[server]"` |
 | **Web app (Phase 1B)** | [`apps/web/`](apps/web/) | Next.js: **For You** (ranked papers per radar, new since the last run), **Radars** (describe a topic, review and approve the exact searches it proposes, scan, and see each run's history and source coverage), the **"Why this paper?"** drawer (from the stored run only), save and dismiss, and the **Library** of saved papers. A Playwright test runs the spec's acceptance flow end to end in CI |
 | **Preprint ↔ publication links (Phase 2)** | [`src/carousel/ingestion/versions.py`](src/carousel/ingestion/versions.py), `carousel review link` / `unlink` | A preprint and the article it became stay **two separate papers that point at each other**, never merged. Links come from Crossref (`has-preprint` / `is-preprint-of`) and Europe PMC ("Preprint in" / "Preprint of"), with each link's evidence kept; for recommended papers a scan looks up the other version when it isn't stored yet (once a month at most per missing work). Recommendations are flagged "Has preprint" or "Since published", and the drawer lists the other version. A reviewer can link or unlink a pair, and a source never overrides a reviewer's "not the same work" |
@@ -74,7 +74,7 @@ changed in my field, why does it matter, and what should I read next?"**
 | **Question tracking (Phase 4, research feature)** | [`src/carousel/intelligence/question.py`](src/carousel/intelligence/question.py) | Off by default. With `question_tracking: true`, What's New and digests list new publications that **report a finding on the radar's `research_question`**, each quoted from the paper. Matching is by the question's words, so synonyms are missed, and it never says whether a paper supports or contradicts anything |
 | **Digests (Phase 2)** | [`src/carousel/notifications/`](src/carousel/notifications/), `carousel digest`, `carousel scan --digest-dir` | Every scan produces a **Markdown** digest, updates the radar's **RSS** feed (each paper once), and **emails** the digest to the radar's recipients over SMTP (`CAROUSEL_SMTP_HOST` and friends). Each item says how it arrived, its flags, and its stored explanation. Every delivery is recorded, and a failed one keeps its reason (shown on the radar page); a digest failure never fails the scan |
 | **Scheduled scans (Phase 2)** | [`src/carousel/workers/schedule.py`](src/carousel/workers/schedule.py), `carousel scheduler` | Radars scan daily or weekly (UTC periods; a manual scan in the period counts). Pausing stops scheduled scans and keeps every run, saved paper, and feedback event. Each recommendation is labelled against the radar's previous scan: **newly published** (after that scan's window) or **newly observed** (older, but new to this radar, e.g. indexed late) |
-| **REST API v1 (Phase 1B)** | [`src/carousel/api/`](src/carousel/api/), [`openapi/carousel-v1.json`](openapi/carousel-v1.json) | FastAPI over Postgres: radars, scans as background jobs (RQ on Redis, `carousel worker`), ranked papers, delta, paper records, "Why this paper?" explanations from the stored run, full-text search, and feedback. Writes need `CAROUSEL_API_TOKEN` when it is set |
+| **REST API v1 (Phase 1B)** | [`src/carousel/api/`](src/carousel/api/), [`openapi/carousel-v1.json`](openapi/carousel-v1.json) | FastAPI over Postgres: radars, scans as background jobs (RQ on Redis, `carousel worker`), ranked papers, delta, paper records, "Why this paper?" explanations from the stored run, full-text search, and feedback. Writes need `CAROUSEL_API_TOKEN` when it is set; with users (`carousel users`), every request needs a user's token and radars are private to their members |
 | **Radar configs** | [`examples/`](examples/), [`src/carousel/core/config.py`](src/carousel/core/config.py) | YAML radars with strict validation and `file:line` error messages |
 | **`carousel scan` and the `Radar` API** | [`src/carousel/radar.py`](src/carousel/radar.py), [`src/carousel/cli.py`](src/carousel/cli.py) | One command runs the whole engine: query PubMed and OpenAlex, dedup into the local store, find candidates, rank, and save the run with its coverage. Rescans keep history; feedback in `RADAR.feedback.yml` (save / dismiss / relevant / irrelevant) applies on the next scan. Also `runs`, `delta`, `export`, `feedback`, `review`, `site`, `validate`, `show` |
 | **Ranking evaluation** | [`scripts/validate_ranking.py`](scripts/validate_ranking.py) | Precision@K, Recall@K, and nDCG@K over expert-labeled rankings |
@@ -218,6 +218,38 @@ cd apps/web && npm install && npm run build
 ```bash
 CAROUSEL_API_URL=http://127.0.0.1:8000 npm run start
 ```
+
+### Sharing a server
+
+Out of the box the server has one user and no sign-in. To share it, give each
+person a token (shown once; send it privately):
+
+```bash
+carousel users add ana --name "Ana"
+```
+
+**The first `users add` (or `users token`) switches the server over for good:**
+every request then needs a user's token, `CAROUSEL_API_TOKEN` stops working,
+and radars are visible only to their members. Radars you already had belong to
+the user `local`; put yourself on them:
+
+```bash
+carousel users grant lab-default ana --role owner
+```
+
+People sign in to the web app with their token and share a radar from its page.
+**Viewers** read, **editors** also scan, change the radar, and give feedback,
+and **owners** also share it. Feedback is each person's own and shown with
+their name; a run is shared, so a paper anyone saved or dismissed isn't
+recommended again. In the ranking, a paper counts once per member who judged
+it, and the explanation says whose feedback counted. Someone who leaves loses
+access, and their feedback stops counting from the next scan.
+
+`carousel users list`, `token`, and `revoke` manage tokens (with Docker, put
+`docker compose exec api` in front). Papers themselves are public records, so any signed-in user
+can search the ones this server has collected, for any radar. Serve the app over HTTPS when it isn't
+local. The server's Zotero library belongs to the one user named in
+`ZOTERO_USER`. Feed readers can sign in with the token as the password.
 
 Run the tests (the Postgres and API tests run when `CAROUSEL_TEST_DATABASE_URL`
 points at a disposable database):
@@ -363,7 +395,7 @@ Two other rules apply to every ranking:
 > validity.
 
 **Current state:** the daily dashboard uses this pipeline as `ranking_version`
-0.3.0 (relevance, novelty, method match, and discovery; momentum and evidence
+0.4.0 (relevance, novelty, method match, and discovery; momentum and evidence
 are reported as not yet scored). For a radar with `seed_papers` and OpenAlex
 among its sources, relevance also counts citation links: a paper that cites a
 seed (or a paper you saved or marked relevant), or is cited by one, gets the
@@ -463,7 +495,7 @@ done-when checks for each task, is in [`CAROUSEL_PLAN.md`](CAROUSEL_PLAN.md).
 | **1. Functional MVP** | **Engine:** canonical paper records, OpenAlex + PubMed, careful dedup, lexical + semantic candidates, relevance/novelty/methods ranking with modes, `carousel scan` and a Python `Radar` API. **App:** FastAPI + Postgres/pgvector, Next.js (For You, Radars, Library, "Why this paper?"), save/dismiss, Docker Compose | Done for local use: the engine, Postgres, the REST API, the web app, and Docker Compose |
 | **2. Continuous intelligence** | Scheduled ingestion, Europe PMC + Crossref (retractions, corrections, preprint links), arXiv, versioned explanations, feedback learning, email/RSS digests, evidence-grounded summaries | Done: scheduled scans with pause/resume, newly published vs newly observed labels, Crossref corrections/retractions, Europe PMC (licensed full texts, annotations), arXiv, preprint-publication linking, versioned explanations, the feedback-adjusted profile, digests, the first Research Delta events, and grounded extraction |
 | **3. Research Delta** | Topic clusters and observations, statistical trend detection (negative binomial, multiple-testing control), the **What's New** change log, **Trends** with baselines and uncertainty | Done: versioned topics per radar (task 24), weekly topic counts with denominators (task 25), the trend model (task 26), artifact checks (task 27), topic events (task 28), What's New v2 (task 29), the Trends page (task 30), and the Study C harness (task 31: `carousel eval delta`) are done. On the draft starter benchmark (5 episodes, recorded PubMed counts): precision 100%, recall 1/3, JN.1 flagged 50 days before its expert date; H5N1 in dairy cattle and mpox clade I are missed (see `benchmarks/delta/starter.yml`); annotations await review (open decision 7) |
-| **4. Advanced discovery** | Method Transfer, literature graphs, Zotero, public API docs, collaborative radars, benchmark dataset, software paper | In progress: the citation graph (task 32), Explore (task 33), the shared topic map (task 34), Method Transfer (task 35), and its expert judgments (task 36) are done |
+| **4. Advanced discovery** | Method Transfer, literature graphs, Zotero, public API docs, collaborative radars, benchmark dataset, software paper | In progress: the citation graph (task 32), Explore (task 33), the shared topic map (task 34), Method Transfer (task 35), its expert judgments (task 36), Zotero (task 37), collaborative radars (task 38), and question tracking (task 42) are done |
 
 Deliberately out of scope at first: autonomous research agents, automatic
 systematic reviews, contradiction detection, a full corpus mirror, AI quality

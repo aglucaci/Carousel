@@ -544,7 +544,7 @@
               },
               "type": "array"
             },
-            "description": "The radar's current feedback, applied on its next scan",
+            "description": "Your current feedback in this radar, applied on its next scan",
             "title": "State",
             "type": "object"
           }
@@ -924,6 +924,12 @@
       },
       "LibraryItem": {
         "properties": {
+          "mine": {
+            "default": true,
+            "description": "Whether you saved it",
+            "title": "Mine",
+            "type": "boolean"
+          },
           "paper": {
             "additionalProperties": true,
             "title": "Paper",
@@ -949,9 +955,19 @@
             "title": "Radar Title"
           },
           "saved_at": {
+            "description": "The latest save, when several members saved it",
             "format": "date-time",
             "title": "Saved At",
             "type": "string"
+          },
+          "saved_by": {
+            "default": [],
+            "description": "Names of the members who saved it",
+            "items": {
+              "type": "string"
+            },
+            "title": "Saved By",
+            "type": "array"
           }
         },
         "required": [
@@ -961,6 +977,102 @@
           "paper"
         ],
         "title": "LibraryItem",
+        "type": "object"
+      },
+      "MeOut": {
+        "properties": {
+          "multi_user": {
+            "description": "Whether this server has several users (radars are then private to their members)",
+            "title": "Multi User",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "multi_user"
+        ],
+        "title": "MeOut",
+        "type": "object"
+      },
+      "MemberFeedback": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "action"
+        ],
+        "title": "MemberFeedback",
+        "type": "object"
+      },
+      "MemberIn": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "description": "viewer: read; editor: also scan, change, and give feedback; owner: also share",
+            "enum": [
+              "viewer",
+              "editor",
+              "owner"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "MemberIn",
+        "type": "object"
+      },
+      "MemberOut": {
+        "properties": {
+          "added_at": {
+            "format": "date-time",
+            "title": "Added At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "viewer",
+              "editor",
+              "owner"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "role",
+          "added_at"
+        ],
+        "title": "MemberOut",
         "type": "object"
       },
       "Moved": {
@@ -1460,6 +1572,12 @@
               }
             ]
           },
+          "members": {
+            "default": 0,
+            "description": "How many people can see it",
+            "title": "Members",
+            "type": "integer"
+          },
           "n_runs": {
             "title": "N Runs",
             "type": "integer"
@@ -1491,6 +1609,23 @@
           "radar_id": {
             "title": "Radar Id",
             "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "viewer",
+                  "editor",
+                  "owner"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Yours",
+            "title": "Role"
           },
           "schedule": {
             "anyOf": [
@@ -1624,7 +1759,7 @@
           },
           "feedback": {
             "default": [],
-            "description": "Feedback actions currently on for this paper in this radar",
+            "description": "Your feedback actions currently on for this paper in this radar",
             "items": {
               "type": "string"
             },
@@ -1636,6 +1771,15 @@
               "type": "string"
             },
             "title": "Flags",
+            "type": "array"
+          },
+          "members_feedback": {
+            "default": [],
+            "description": "The other members' feedback on it",
+            "items": {
+              "$ref": "#/components/schemas/MemberFeedback"
+            },
+            "title": "Members Feedback",
             "type": "array"
           },
           "paper": {
@@ -2486,12 +2630,19 @@
         "additionalProperties": false,
         "properties": {
           "annotator": {
-            "description": "Who is judging: a name or initials, the same each time",
-            "maxLength": 64,
-            "minLength": 1,
-            "pattern": "^[\\w .'-]+$",
-            "title": "Annotator",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[\\w .'-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who is judging: a name or initials, the same each time. With several users, it is always the signed-in user",
+            "title": "Annotator"
           },
           "judgment": {
             "description": "useful: worth following up for the question; plausible: could apply; not_a_transfer: doesn't apply, doesn't use the method, or isn't another field",
@@ -2523,7 +2674,6 @@
         },
         "required": [
           "key",
-          "annotator",
           "judgment"
         ],
         "title": "TransferJudgmentIn",
@@ -3034,6 +3184,24 @@
               "title": "Event Id",
               "type": "string"
             }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -3066,10 +3234,11 @@
     },
     "/api/v1/feedback": {
       "post": {
+        "description": "Your own feedback. On a shared radar it counts alongside the other members', under your name.",
         "operationId": "feedback_api_v1_feedback_post",
         "parameters": [
           {
-            "description": "Bearer token, when the server sets one",
+            "description": "Bearer token: a user's, or the server's for writes",
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -3082,7 +3251,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Bearer token, when the server sets one",
+              "description": "Bearer token: a user's, or the server's for writes",
               "title": "Authorization"
             }
           }
@@ -3128,6 +3297,26 @@
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
+        "parameters": [
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -3138,6 +3327,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Health",
@@ -3148,8 +3347,28 @@
     },
     "/api/v1/integrations/zotero": {
       "get": {
-        "description": "Whether saved papers can be sent to Zotero from this server.",
+        "description": "Whether you can send saved papers to Zotero from this server.",
         "operationId": "zotero_status_api_v1_integrations_zotero_get",
+        "parameters": [
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -3160,6 +3379,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Zotero Status",
@@ -3179,6 +3408,24 @@
             "schema": {
               "title": "Job Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],
@@ -3212,7 +3459,7 @@
     },
     "/api/v1/library": {
       "get": {
-        "description": "Saved papers across radars (or one radar), most recently saved first.",
+        "description": "Papers saved by any member across your radars (or one radar), most recently saved first.",
         "operationId": "library_api_v1_library_get",
         "parameters": [
           {
@@ -3229,6 +3476,24 @@
                 }
               ],
               "title": "Radar Id"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],
@@ -3266,7 +3531,7 @@
     },
     "/api/v1/library/citations": {
       "get": {
-        "description": "Saved papers (of every radar, or one) as a citation file for a reference manager.",
+        "description": "Saved papers (of all your radars, or one) as a citation file for a reference manager.",
         "operationId": "library_citations_api_v1_library_citations_get",
         "parameters": [
           {
@@ -3298,6 +3563,24 @@
                 }
               ],
               "title": "Radar Id"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],
@@ -3331,7 +3614,7 @@
         "operationId": "push_to_zotero_api_v1_library_zotero_post",
         "parameters": [
           {
-            "description": "Bearer token, when the server sets one",
+            "description": "Bearer token: a user's, or the server's for writes",
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -3344,7 +3627,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Bearer token, when the server sets one",
+              "description": "Bearer token: a user's, or the server's for writes",
               "title": "Authorization"
             }
           }
@@ -3400,6 +3683,58 @@
         ]
       }
     },
+    "/api/v1/me": {
+      "get": {
+        "description": "The signed-in user, and whether this server has several.",
+        "operationId": "me_api_v1_me_get",
+        "parameters": [
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Me",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
     "/api/v1/papers": {
       "get": {
         "operationId": "search_api_v1_papers_get",
@@ -3426,6 +3761,24 @@
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],
@@ -3472,6 +3825,24 @@
             "schema": {
               "title": "Paper Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],
@@ -3547,6 +3918,24 @@
               ],
               "title": "Run Id"
             }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -3579,7 +3968,28 @@
     },
     "/api/v1/radars": {
       "get": {
+        "description": "The radars you are a member of (all of them on a single-user server).",
         "operationId": "list_radars_api_v1_radars_get",
+        "parameters": [
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -3594,6 +4004,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "List Radars",
@@ -3605,7 +4025,7 @@
         "operationId": "create_radar_api_v1_radars_post",
         "parameters": [
           {
-            "description": "Bearer token, when the server sets one",
+            "description": "Bearer token: a user's, or the server's for writes",
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -3618,7 +4038,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Bearer token, when the server sets one",
+              "description": "Bearer token: a user's, or the server's for writes",
               "title": "Authorization"
             }
           }
@@ -3668,6 +4088,26 @@
       "post": {
         "description": "Propose a radar config and the exact searches it will run. Saves nothing; approve by POSTing the config.",
         "operationId": "propose_api_v1_radars_proposal_post",
+        "parameters": [
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3718,6 +4158,24 @@
               "title": "Radar Id",
               "type": "string"
             }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -3761,7 +4219,7 @@
             }
           },
           {
-            "description": "Bearer token, when the server sets one",
+            "description": "Bearer token: a user's, or the server's for writes",
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -3774,7 +4232,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Bearer token, when the server sets one",
+              "description": "Bearer token: a user's, or the server's for writes",
               "title": "Authorization"
             }
           }
@@ -3828,6 +4286,24 @@
             "schema": {
               "title": "Radar Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],
@@ -3888,6 +4364,24 @@
               ],
               "title": "Run Id"
             }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -3943,6 +4437,24 @@
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],
@@ -4009,7 +4521,7 @@
             }
           },
           {
-            "description": "Bearer token, when the server sets one",
+            "description": "Bearer token: a user's, or the server's for writes",
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -4022,7 +4534,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Bearer token, when the server sets one",
+              "description": "Bearer token: a user's, or the server's for writes",
               "title": "Authorization"
             }
           }
@@ -4100,6 +4612,24 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -4146,6 +4676,24 @@
             "schema": {
               "title": "Radar Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],
@@ -4224,6 +4772,24 @@
               ],
               "title": "As Of"
             }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -4254,6 +4820,233 @@
         ]
       }
     },
+    "/api/v1/radars/{radar_id}/members": {
+      "get": {
+        "description": "Who can see the radar, owners first.",
+        "operationId": "list_members_api_v1_radars__radar_id__members_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "radar_id",
+            "required": true,
+            "schema": {
+              "title": "Radar Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MemberOut"
+                  },
+                  "title": "Response List Members Api V1 Radars  Radar Id  Members Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Members",
+        "tags": [
+          "sharing"
+        ]
+      }
+    },
+    "/api/v1/radars/{radar_id}/members/{user_id}": {
+      "delete": {
+        "description": "Leave the radar, or (owners) remove someone. Their feedback stops counting from the next scan. The list\nreturned is empty after leaving.",
+        "operationId": "unshare_api_v1_radars__radar_id__members__user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "radar_id",
+            "required": true,
+            "schema": {
+              "title": "Radar Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MemberOut"
+                  },
+                  "title": "Response Unshare Api V1 Radars  Radar Id  Members  User Id  Delete",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "The last owner can't leave"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unshare",
+        "tags": [
+          "sharing"
+        ]
+      },
+      "put": {
+        "description": "Share the radar with a user, or change their role. Owners only.",
+        "operationId": "share_api_v1_radars__radar_id__members__user_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "radar_id",
+            "required": true,
+            "schema": {
+              "title": "Radar Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MemberOut"
+                  },
+                  "title": "Response Share Api V1 Radars  Radar Id  Members  User Id  Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "It would leave the radar without an owner"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Share",
+        "tags": [
+          "sharing"
+        ]
+      }
+    },
     "/api/v1/radars/{radar_id}/papers": {
       "get": {
         "operationId": "ranked_api_v1_radars__radar_id__papers_get",
@@ -4281,6 +5074,24 @@
                 }
               ],
               "title": "Run Id"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],
@@ -4336,6 +5147,24 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -4382,7 +5211,7 @@
             }
           },
           {
-            "description": "Bearer token, when the server sets one",
+            "description": "Bearer token: a user's, or the server's for writes",
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -4395,7 +5224,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Bearer token, when the server sets one",
+              "description": "Bearer token: a user's, or the server's for writes",
               "title": "Authorization"
             }
           }
@@ -4460,7 +5289,7 @@
             }
           },
           {
-            "description": "Bearer token, when the server sets one",
+            "description": "Bearer token: a user's, or the server's for writes",
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -4473,7 +5302,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Bearer token, when the server sets one",
+              "description": "Bearer token: a user's, or the server's for writes",
               "title": "Authorization"
             }
           }
@@ -4558,6 +5387,24 @@
               ],
               "title": "Version"
             }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -4633,6 +5480,24 @@
                 }
               ],
               "title": "Source"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],
@@ -4710,6 +5575,24 @@
               ],
               "title": "Source"
             }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -4754,6 +5637,24 @@
             "schema": {
               "title": "Run Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],
@@ -4813,6 +5714,24 @@
               "title": "Format",
               "type": "string"
             }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
+            }
           }
         ],
         "responses": {
@@ -4845,7 +5764,7 @@
         "operationId": "judge_transfer_api_v1_transfers_judgments_post",
         "parameters": [
           {
-            "description": "Bearer token, when the server sets one",
+            "description": "Bearer token: a user's, or the server's for writes",
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -4858,7 +5777,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Bearer token, when the server sets one",
+              "description": "Bearer token: a user's, or the server's for writes",
               "title": "Authorization"
             }
           }
@@ -4903,7 +5822,7 @@
     },
     "/api/v1/transfers/judgments.json": {
       "get": {
-        "description": "Every annotator's judgments, for `carousel eval transfer` (identifiers and labels; no quotes).",
+        "description": "Every annotator's judgments, for `carousel eval transfer` (identifiers and labels; no quotes). With several\nusers, of the radars you own, so that other judges don't see them.",
         "operationId": "transfer_judgments_api_v1_transfers_judgments_json_get",
         "parameters": [
           {
@@ -4920,6 +5839,24 @@
                 }
               ],
               "title": "Radar Id"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],
@@ -4961,13 +5898,20 @@
           {
             "in": "query",
             "name": "annotator",
-            "required": true,
+            "required": false,
             "schema": {
-              "maxLength": 64,
-              "minLength": 1,
-              "pattern": "^[\\w .'-]+$",
-              "title": "Annotator",
-              "type": "string"
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "pattern": "^[\\w .'-]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Annotator"
             }
           },
           {
@@ -4984,6 +5928,24 @@
                 }
               ],
               "title": "Radar Id"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],
@@ -5023,13 +5985,20 @@
           {
             "in": "query",
             "name": "annotator",
-            "required": true,
+            "required": false,
             "schema": {
-              "maxLength": 64,
-              "minLength": 1,
-              "pattern": "^[\\w .'-]+$",
-              "title": "Annotator",
-              "type": "string"
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "pattern": "^[\\w .'-]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Annotator"
             }
           },
           {
@@ -5046,6 +6015,24 @@
                 }
               ],
               "title": "Radar Id"
+            }
+          },
+          {
+            "description": "Bearer token: a user's, or the server's for writes",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token: a user's, or the server's for writes",
+              "title": "Authorization"
             }
           }
         ],

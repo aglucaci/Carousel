@@ -79,6 +79,8 @@ def run_scan(radar_id: str, *, top_n: int = 25, max_results: int = 200, mode: Op
         with Session(engine) as s:
             cfg = services.radar_config(s, radar_id)
             state = services.current_feedback(s, radar_id)
+            # On a shared radar, each member's judgment counts, and the explanation says whose.
+            given_by = services.feedback_given_by(s, radar_id) if services.radar_detail(s, radar_id)["members"] > 1 else None
         store = store_path or os.environ.get("CAROUSEL_STORE", "carousel.db")
         Path(store).parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory() as d:
@@ -88,7 +90,7 @@ def run_scan(radar_id: str, *, top_n: int = 25, max_results: int = 200, mode: Op
             res = Radar(cfg, store=store, feedback_path=feedback_file).scan(
                 top_n=top_n, max_results=max_results, mode=mode, as_of=as_of,
                 connectors=replay_connectors(replay) if replay else None,
-                embedder=embedder or os.environ.get("CAROUSEL_EMBEDDER", "auto"),
+                embedder=embedder or os.environ.get("CAROUSEL_EMBEDDER", "auto"), feedback_given_by=given_by,
             )
         import_store(store, engine)
         if trigger:

@@ -47,7 +47,11 @@ function feedbackLine(run: RankedPapers["run"]): ReactNode {
   const e = run.feedback_effect;
   if (!e) return null;
   const p = run.profile ?? {};
-  const given = `${p.feedback_positive ?? 0} saved or relevant, ${p.feedback_negative ?? 0} not relevant`;
+  const members = p.feedback_members && Object.entries(p.feedback_members);
+  const whose = members ? "The members' feedback" : "Your feedback";
+  const given = members
+    ? members.map(([name, c]) => `${name}: ${c.positive} saved or relevant, ${c.negative} not relevant`).join("; ")
+    : `${p.feedback_positive ?? 0} saved or relevant, ${p.feedback_negative ?? 0} not relevant`;
   const changes = [
     e.moved_up && `${e.moved_up} moved up`,
     e.moved_down && `${e.moved_down} moved down`,
@@ -55,14 +59,14 @@ function feedbackLine(run: RankedPapers["run"]): ReactNode {
   ].filter(Boolean);
   return changes.length ? (
     <>
-      Your feedback ({given}) changed this list: {changes.join(", ")}, compared with the same run ranked without it.
+      {whose} ({given}) changed this list: {changes.join(", ")}, compared with the same run ranked without it.
     </>
   ) : (
-    <span className="text-muted">Your feedback ({given}) was applied but didn&apos;t change this list&apos;s order.</span>
+    <span className="text-muted">{whose} ({given}) was applied but didn&apos;t change this list&apos;s order.</span>
   );
 }
 
-function Feed({ radarId, runId }: { radarId: string; runId?: string }) {
+function Feed({ radarId, runId, readOnly }: { radarId: string; runId?: string; readOnly: boolean }) {
   const { data, error, loading, setData } = useApi(() => client.papers(radarId, runId), [radarId, runId]);
   const [why, setWhy] = useState<string | undefined>();
   const [busy, setBusy] = useState<string | undefined>();
@@ -160,6 +164,8 @@ function Feed({ radarId, runId }: { radarId: string; runId?: string }) {
               saved={it.saved}
               dismissed={it.dismissed}
               busy={busy === it.paper_id}
+              readOnly={readOnly}
+              membersFeedback={it.members_feedback}
               onSave={() => toggle(it, "save")}
               onDismiss={() => toggle(it, "dismiss")}
               onWhy={() => setWhy(it.paper_id)}
@@ -179,10 +185,14 @@ function Feed({ radarId, runId }: { radarId: string; runId?: string }) {
           runId={run.run_id}
           feedback={data.items.find((it) => it.paper_id === why)?.feedback ?? []}
           busy={busy === why}
-          onJudge={(action) => {
-            const item = data.items.find((it) => it.paper_id === why);
-            if (item) toggle(item, action);
-          }}
+          onJudge={
+            readOnly
+              ? undefined
+              : (action) => {
+                  const item = data.items.find((it) => it.paper_id === why);
+                  if (item) toggle(item, action);
+                }
+          }
           onClose={() => setWhy(undefined)}
         />
       )}
@@ -261,7 +271,7 @@ function ForYou() {
         </div>
       )}
       {withRuns.length === 1 && <h2 className="mb-3 font-medium">{current.title}</h2>}
-      <Feed key={`${selected}:${runId ?? ""}`} radarId={current.radar_id} runId={runId} />
+      <Feed key={`${selected}:${runId ?? ""}`} radarId={current.radar_id} runId={runId} readOnly={current.role === "viewer"} />
     </>
   );
 }

@@ -87,7 +87,7 @@ class TransferTests(unittest.TestCase):
 
     def test_known_transfers_are_recovered_and_near_field_method_papers_rank_below(self) -> None:
         run = self.res.run
-        self.assertEqual((run["ranking_version"], run["explanation_version"]), ("0.3.0", "3"))
+        self.assertEqual((run["ranking_version"], run["explanation_version"]), ("0.4.0", "4"))
         self.assertIn("discovery", run["ranking"]["active_signals"])
         hyp = [pid for pid, it in self.items.items() if "method_transfer_hypothesis" in it["flags"]]
         self.assertEqual(sorted(hyp), sorted(self.ids["transfers"]))  # exactly the known transfers

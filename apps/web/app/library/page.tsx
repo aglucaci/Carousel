@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PaperMeta, PaperTitle } from "@/components/PaperCard";
+import { useMe } from "@/components/Session";
 import { WhyDrawer } from "@/components/WhyDrawer";
 import { Button, Empty, ErrorNote, Loading, PageHeader, fmtDate } from "@/components/ui";
 import { client, useApi, type LibraryItem, type ZoteroPush } from "@/lib/api";
@@ -14,6 +15,7 @@ const FORMATS = [
 ] as const;
 
 export default function LibraryPage() {
+  const me = useMe();
   const { data, error, loading, setData } = useApi(() => client.library(), []);
   const [radar, setRadar] = useState("");
   const [why, setWhy] = useState<LibraryItem | undefined>();
@@ -33,7 +35,7 @@ export default function LibraryPage() {
     setActionError(undefined);
     try {
       await client.feedback(item.radar_id, item.paper_id, "save", true);
-      setData((d) => d?.filter((x) => !(x.radar_id === item.radar_id && x.paper_id === item.paper_id)));
+      setData(await client.library()); // another member may still have it saved
     } catch (e) {
       setActionError(e as Error);
     }
@@ -56,7 +58,7 @@ export default function LibraryPage() {
     <>
       <PageHeader
         title="Library"
-        subtitle="Papers you saved. They stay here across scans."
+        subtitle={me?.multi_user ? "Papers saved in your radars, by you and the other members." : "Papers you saved. They stay here across scans."}
         actions={
           radars.length > 1 && (
             <label className="text-sm">
@@ -127,6 +129,7 @@ export default function LibraryPage() {
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-muted">
                   Saved from {x.radar_title ?? x.radar_id} on {fmtDate(x.saved_at)}
+                  {me?.multi_user && !!x.saved_by?.length && <> by {x.saved_by.join(", ")}</>}
                   {x.paper.doi && (
                     <>
                       {" "}
@@ -141,7 +144,7 @@ export default function LibraryPage() {
                   <Button variant="ghost" onClick={() => setWhy(x)}>
                     Why this paper?
                   </Button>
-                  <Button onClick={() => unsave(x)}>Remove</Button>
+                  {x.mine !== false && <Button onClick={() => unsave(x)}>Remove</Button>}
                 </div>
               </div>
             </li>

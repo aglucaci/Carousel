@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { JobStatus, ScanOptionsFields } from "@/components/Scan";
+import { SharingCard } from "@/components/Sharing";
 import { Badge, Button, ButtonLink, Card, ErrorNote, Loading, PageHeader, coverageLine, fmtDate, fmtDateTime, sourceName } from "@/components/ui";
 import { client, useApi, type DigestDelivery, type Radar, type RadarPatch, type ScanOptions } from "@/lib/api";
 
@@ -207,29 +208,39 @@ function RadarDetail() {
         actions={r.n_runs > 0 && <ButtonLink href={`/?radar=${encodeURIComponent(r.radar_id)}`}>Recommendations</ButtonLink>}
       />
       <div className="space-y-4">
-        <Card className="space-y-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="primary" onClick={scan} disabled={starting}>
-              Run scan now
-            </Button>
-            {jobId && (
-              <JobStatus
-                key={jobId}
-                jobId={jobId}
-                radarId={r.radar_id}
-                onDone={() => {
-                  void radar.reload();
-                  void runs.reload();
-                }}
-              />
-            )}
-          </div>
-          <ScanOptionsFields value={opts} onChange={setOpts} />
-          <ErrorNote error={error} />
-        </Card>
+        {r.role === "viewer" && (
+          <p className="text-sm text-muted">You are a viewer of this radar: you can read it, but not scan or change it.</p>
+        )}
+        {r.role !== "viewer" && (
+          <Card className="space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button variant="primary" onClick={scan} disabled={starting}>
+                Run scan now
+              </Button>
+              {jobId && (
+                <JobStatus
+                  key={jobId}
+                  jobId={jobId}
+                  radarId={r.radar_id}
+                  onDone={() => {
+                    void radar.reload();
+                    void runs.reload();
+                  }}
+                />
+              )}
+            </div>
+            <ScanOptionsFields value={opts} onChange={setOpts} />
+            <ErrorNote error={error} />
+          </Card>
+        )}
 
-        <ScheduleCard radar={r} onChange={(updated) => radar.setData(updated)} />
-        <DigestsCard radar={r} onChange={(updated) => radar.setData(updated)} />
+        {r.role !== "viewer" && (
+          <>
+            <ScheduleCard radar={r} onChange={(updated) => radar.setData(updated)} />
+            <DigestsCard radar={r} onChange={(updated) => radar.setData(updated)} />
+          </>
+        )}
+        <SharingCard radar={r} />
 
         {c && (
           <Card>
