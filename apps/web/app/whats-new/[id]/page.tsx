@@ -165,6 +165,32 @@ function Detail({ e }: { e: ResearchEvent }) {
           ) : null}
         </Card>
       )}
+      {e.type === "scientific_evidence_update" && (
+        <Card>
+          <p className="text-sm">
+            <span className="text-muted">Your research question:</span> {ev.question}
+          </p>
+          <ul data-testid="findings" className="mt-3 space-y-3 text-sm">
+            {(ev.findings ?? []).map((f: any) => (
+              <li key={f.passage_id + f.quote}>
+                <blockquote className="border-l-2 border-border pl-2">
+                  &ldquo;{f.quote}&rdquo;{" "}
+                  <span className="text-muted">
+                    ({f.section ?? "abstract"}; {ev.coverage === "abstract_only" ? "from the abstract" : "from the full text"})
+                  </span>
+                </blockquote>
+                <p className="mt-1 text-xs text-muted">
+                  Names {f.in_quote.join(", ")}
+                  {f.in_title?.length > 0 && <>; the title adds {f.in_title.join(", ")}</>}.
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-muted">
+            Matched by words only. It does not say whether the paper supports, contradicts, or answers your question.
+          </p>
+        </Card>
+      )}
       {e.type === "publication_revision" && (
         <Card>
           <p className="text-sm">

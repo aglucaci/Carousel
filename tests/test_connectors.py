@@ -352,6 +352,30 @@ class HttpClientTests(unittest.TestCase):
         self.assertIn("Install Certificates.command", str(ctx.exception))
         self.assertNotIn("sekret", str(ctx.exception))
 
+    def test_cut_off_download_is_a_connector_error(self) -> None:
+        import http.client
+        import urllib.error
+
+        from carousel.connectors.base import UrllibTransport
+
+        body = mock.MagicMock(status=200, headers={})
+        body.__enter__.return_value = body
+        body.read.side_effect = http.client.IncompleteRead(b"short", 95)
+        with mock.patch("urllib.request.urlopen", return_value=body):
+            with self.assertRaises(ConnectorError):
+                UrllibTransport().send(self.REQ)
+        err = urllib.error.HTTPError("https://example.org", 503, "down", {}, None)  # its body is cut off: keep the status
+        err.read = body.read
+        with mock.patch("urllib.request.urlopen", side_effect=err):
+            self.assertEqual(UrllibTransport().send(self.REQ).status, 503)
+
+    def test_invalid_json_is_a_connector_error(self) -> None:
+        for raw in (b"<html>maintenance</html>", b'{"results": [', b"\xff"):
+            with self.assertRaises(ConnectorError):
+                Response(200, raw).json()
+        with self.assertRaises(ConnectorError):  # valid JSON, but not a search result
+            PubMedConnector(client=HttpClient(FakeTransport(Response(200, b'{"error": "busy"}'))), api_key="").search(QUERY)
+
     def test_long_pubmed_queries_are_posted(self) -> None:
         t = FakeTransport(Response(200, b'{"esearchresult": {"count": "0", "idlist": []}}'))
         q = QUERY.model_copy(update={"native": "(" + " OR ".join(f'"term number {i}"' for i in range(150)) + ")"})

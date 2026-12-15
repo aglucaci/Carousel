@@ -78,6 +78,7 @@ class Digest:
     app_url: Optional[str] = None        # link back to the run in the app, when CAROUSEL_PUBLIC_URL is set
     changes: Tuple[str, ...] = ()        # revisions to papers the radar watches (Research Delta), one line each
     topic_changes: Tuple[str, ...] = ()  # topic growth, new connections, landscape shifts (Phase 3), one line each
+    evidence_updates: Tuple[str, ...] = ()  # new findings on the radar's research question (when tracked)
     new_publications: int = 0            # new_publication events in this run
 
     @property
@@ -177,6 +178,12 @@ def topic_line(e: Mapping[str, Any]) -> str:
     return f"Topic map changed ({rel}): {e.get('title')} ({n} papers)"
 
 
+def evidence_line(e: Mapping[str, Any]) -> str:
+    """One finding on the research question, in the paper's words; no claim about what it means for the question."""
+    f = ((e.get("evidence") or {}).get("findings") or [{}])[0]
+    return f"{e.get('title') or e.get('paper_id')}: \u201c{f.get('quote', '')}\u201d ({f.get('section') or 'abstract'})"
+
+
 TOPIC_TYPES = ("topic_acceleration", "new_methodological_connection", "research_landscape_shift")
 
 
@@ -216,6 +223,7 @@ def digest_from_run(run: Mapping[str, Any], items: Sequence[Mapping[str, Any]], 
                   app_url=link,
                   changes=tuple(change_line(e) for e in events if e.get("type") == "publication_revision"),
                   topic_changes=tuple(topic_line(e) for e in events if e.get("type") in TOPIC_TYPES),
+                  evidence_updates=tuple(evidence_line(e) for e in events if e.get("type") == "scientific_evidence_update"),
                   new_publications=sum(1 for e in events if e.get("type") == "new_publication"))
 
 
@@ -263,6 +271,8 @@ def to_markdown(d: Digest) -> str:
         lines += ["## Changes to papers you've seen", ""] + [f"- {_md(c)}" for c in d.changes] + [""]
     if d.topic_changes:
         lines += ["## Changes in your topics", ""] + [f"- {_md(c)}" for c in d.topic_changes] + [""]
+    if d.evidence_updates:
+        lines += ["## New findings on your question", ""] + [f"- {_md(c)}" for c in d.evidence_updates] + [""]
     for it in d.items:
         title = f"[{_md(it.title)}]({it.url})" if it.url else _md(it.title)
         lines.append(f"## {it.rank}. {title}")
@@ -331,6 +341,8 @@ def _text(d: Digest) -> str:
         lines += ["Changes to papers you've seen:"] + [f"- {c}" for c in d.changes] + [""]
     if d.topic_changes:
         lines += ["Changes in your topics:"] + [f"- {c}" for c in d.topic_changes] + [""]
+    if d.evidence_updates:
+        lines += ["New findings on your question:"] + [f"- {c}" for c in d.evidence_updates] + [""]
     for it in d.items:
         lines.append(f"{it.rank}. {it.title}")
         for x in (it.meta, " · ".join(it.labels), f"Why: {it.why}." if it.why else "", it.url or ""):
@@ -356,6 +368,9 @@ def _html(d: Digest) -> str:
     if d.topic_changes:
         out.append('<h2 style="font-size:17px">Changes in your topics</h2><ul style="font-family:sans-serif;font-size:14px">'
                    + "".join(f"<li>{e(c)}</li>" for c in d.topic_changes) + "</ul>")
+    if d.evidence_updates:
+        out.append('<h2 style="font-size:17px">New findings on your question</h2><ul style="font-family:sans-serif;font-size:14px">'
+                   + "".join(f"<li>{e(c)}</li>" for c in d.evidence_updates) + "</ul>")
     for it in d.items:
         title = f'<a href="{e(it.url)}" style="color:#1f4e79">{e(it.title)}</a>' if it.url else e(it.title)
         out.append(f'<h2 style="font-size:17px;margin:20px 0 4px">{it.rank}. {title}</h2>')

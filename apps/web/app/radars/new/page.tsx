@@ -42,6 +42,7 @@ export default function NewRadarPage() {
   const router = useRouter();
   const [topic, setTopic] = useState("");
   const [question, setQuestion] = useState("");
+  const [track, setTrack] = useState(false);
   const [terms, setTerms] = useState("");
   const [exclude, setExclude] = useState("");
   const [methods, setMethods] = useState("");
@@ -65,6 +66,7 @@ export default function NewRadarPage() {
         await client.propose({
           topic,
           research_question: question,
+          question_tracking: track && question.trim() !== "",
           terms: lines(terms),
           exclude: lines(exclude),
           methods: lines(methods),
@@ -111,6 +113,7 @@ export default function NewRadarPage() {
           <Card>
             <h2 className="font-serif text-lg font-semibold">{c.radar_name}</h2>
             {c.research_question && <p className="mt-1 text-sm text-muted">{c.research_question}</p>}
+            {c.question_tracking && <p className="mt-1 text-sm">What&apos;s New will list new findings on this question.</p>}
             <p className="mt-2 text-sm">
               Papers published from <strong>{fmtDate(proposal.window.start)}</strong> to{" "}
               <strong>{fmtDate(proposal.window.end)}</strong> (the last {proposal.window.days} days, moving with each scan).
@@ -236,6 +239,15 @@ export default function NewRadarPage() {
               className={field}
             />
           </label>
+          {question.trim() && (
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={track} onChange={(e) => setTrack(e.target.checked)} />
+              <span>
+                List new findings on this question in What&apos;s New{" "}
+                <span className="text-muted">(experimental; matches the question&apos;s words, and takes no view on what a finding means)</span>
+              </span>
+            </label>
+          )}
         </Card>
         <details className="rounded-lg border border-border bg-surface p-4">
           <summary className="cursor-pointer select-none text-sm font-medium">More options</summary>

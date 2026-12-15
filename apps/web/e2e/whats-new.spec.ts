@@ -25,6 +25,7 @@ const GROUP_OF: Record<string, string> = {
   topic_acceleration: "growth",
   research_landscape_shift: "connections",
   publication_revision: "updates",
+  scientific_evidence_update: "question",
 };
 
 test("What's New groups every change and each opens its evidence", async ({ page }) => {
@@ -58,6 +59,12 @@ test("What's New groups every change and each opens its evidence", async ({ page
         await expect(rows.nth(i).locator("td").nth(2)).toHaveText(String(w.denominator));
       }
       await expect(page.getByText("Checks passed")).toBeVisible();
+    }
+    if (e.type === "scientific_evidence_update") {
+      const question = (e.evidence as { question: string }).question;
+      await expect(page.getByText(question)).toBeVisible();
+      await expect(page.getByTestId("findings")).toContainText(e.findings[0].quote);
+      await expect(page.getByText("does not say whether the paper supports")).toBeVisible();
     }
     if (e.type === "new_publication") {
       await expect(page.getByTestId("findings")).toContainText(e.findings[0].quote);

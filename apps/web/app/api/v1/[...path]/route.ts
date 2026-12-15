@@ -22,10 +22,10 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
   }
   try {
     const res = await fetch(url, { method: req.method, headers, body, cache: "no-store" });
-    return new Response(await res.text(), {
-      status: res.status,
-      headers: { "content-type": res.headers.get("content-type") ?? "application/json" },
-    });
+    const out: Record<string, string> = { "content-type": res.headers.get("content-type") ?? "application/json" };
+    const disposition = res.headers.get("content-disposition"); // names a downloaded citation file
+    if (disposition) out["content-disposition"] = disposition;
+    return new Response(await res.text(), { status: res.status, headers: out });
   } catch {
     return Response.json({ detail: `The CAROUSEL API is not reachable at ${API}.` }, { status: 502 });
   }

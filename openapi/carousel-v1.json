@@ -211,7 +211,7 @@
           },
           "findings": {
             "default": [],
-            "description": "New publications: findings from the grounded extraction, each with its quote",
+            "description": "New publications and evidence updates: findings from the grounded extraction, each with its quote",
             "items": {
               "additionalProperties": true,
               "type": "object"
@@ -295,7 +295,8 @@
               "publication_revision",
               "topic_acceleration",
               "new_methodological_connection",
-              "research_landscape_shift"
+              "research_landscape_shift",
+              "scientific_evidence_update"
             ],
             "title": "Type",
             "type": "string"
@@ -1276,6 +1277,12 @@
             },
             "title": "Publication Types",
             "type": "array"
+          },
+          "question_tracking": {
+            "default": false,
+            "description": "Research feature: report new publications whose findings are on the research question",
+            "title": "Question Tracking",
+            "type": "boolean"
           },
           "research_question": {
             "default": "",
@@ -2803,6 +2810,207 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "ZoteroPushIn": {
+        "additionalProperties": false,
+        "properties": {
+          "collection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Zotero collection key (default: the server's, or the library itself)",
+            "title": "Collection"
+          },
+          "radar_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only papers saved in this radar (default: all saved papers)",
+            "title": "Radar Id"
+          }
+        },
+        "title": "ZoteroPushIn",
+        "type": "object"
+      },
+      "ZoteroPushOut": {
+        "properties": {
+          "added_to_collection": {
+            "description": "Already in the Zotero library; now also in the collection",
+            "items": {
+              "type": "string"
+            },
+            "title": "Added To Collection",
+            "type": "array"
+          },
+          "already_there": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Already There",
+            "type": "array"
+          },
+          "collection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection"
+          },
+          "created": {
+            "description": "Paper IDs added to Zotero",
+            "items": {
+              "type": "string"
+            },
+            "title": "Created",
+            "type": "array"
+          },
+          "failed": {
+            "description": "Papers Zotero refused, each with its error",
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Failed",
+            "type": "array"
+          },
+          "library": {
+            "title": "Library",
+            "type": "string"
+          }
+        },
+        "required": [
+          "library",
+          "created",
+          "added_to_collection",
+          "already_there",
+          "failed"
+        ],
+        "title": "ZoteroPushOut",
+        "type": "object"
+      },
+      "ZoteroSeedsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "collection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Zotero collection key (default: the server's)",
+            "title": "Collection"
+          }
+        },
+        "title": "ZoteroSeedsIn",
+        "type": "object"
+      },
+      "ZoteroSeedsOut": {
+        "properties": {
+          "added": {
+            "description": "DOIs added to the radar's seed papers",
+            "items": {
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "already_seeds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Already Seeds",
+            "type": "array"
+          },
+          "radar_id": {
+            "title": "Radar Id",
+            "type": "string"
+          },
+          "without_doi": {
+            "description": "Titles of items without a DOI, which cannot be seed papers",
+            "items": {
+              "type": "string"
+            },
+            "title": "Without Doi",
+            "type": "array"
+          }
+        },
+        "required": [
+          "radar_id",
+          "added",
+          "already_seeds",
+          "without_doi"
+        ],
+        "title": "ZoteroSeedsOut",
+        "type": "object"
+      },
+      "ZoteroStatus": {
+        "properties": {
+          "collection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The default collection's key",
+            "title": "Collection"
+          },
+          "configured": {
+            "description": "Whether this server has a Zotero key and library (the key is never returned)",
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "library": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "users/<ID> or groups/<ID>",
+            "title": "Library"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What is missing, when not configured",
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "configured"
+        ],
+        "title": "ZoteroStatus",
+        "type": "object"
       }
     }
   },
@@ -2938,6 +3146,28 @@
         ]
       }
     },
+    "/api/v1/integrations/zotero": {
+      "get": {
+        "description": "Whether saved papers can be sent to Zotero from this server.",
+        "operationId": "zotero_status_api_v1_integrations_zotero_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoteroStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Zotero Status",
+        "tags": [
+          "citations"
+        ]
+      }
+    },
     "/api/v1/jobs/{job_id}": {
       "get": {
         "operationId": "get_job_api_v1_jobs__job_id__get",
@@ -3031,6 +3261,142 @@
         "summary": "Library",
         "tags": [
           "feedback"
+        ]
+      }
+    },
+    "/api/v1/library/citations": {
+      "get": {
+        "description": "Saved papers (of every radar, or one) as a citation file for a reference manager.",
+        "operationId": "library_citations_api_v1_library_citations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "bibtex",
+              "enum": [
+                "bibtex",
+                "ris",
+                "csl"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radar_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Radar Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {}
+            },
+            "description": "BibTeX, RIS, or CSL-JSON"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Library Citations",
+        "tags": [
+          "citations"
+        ]
+      }
+    },
+    "/api/v1/library/zotero": {
+      "post": {
+        "description": "Send saved papers to the server's Zotero library. Papers already there are matched, not added again;\nnothing in Zotero is deleted.",
+        "operationId": "push_to_zotero_api_v1_library_zotero_post",
+        "parameters": [
+          {
+            "description": "Bearer token, when the server sets one",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token, when the server sets one",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ZoteroPushIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoteroPushOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "502": {
+            "description": "Zotero refused or failed"
+          },
+          "503": {
+            "description": "Zotero is not set up"
+          }
+        },
+        "summary": "Push To Zotero",
+        "tags": [
+          "citations"
         ]
       }
     },
@@ -4079,6 +4445,90 @@
         ]
       }
     },
+    "/api/v1/radars/{radar_id}/seed-papers/zotero": {
+      "post": {
+        "description": "Add a Zotero collection's papers (by DOI) to the radar's seed papers, used from its next scan.",
+        "operationId": "seeds_from_zotero_api_v1_radars__radar_id__seed_papers_zotero_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "radar_id",
+            "required": true,
+            "schema": {
+              "title": "Radar Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Bearer token, when the server sets one",
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bearer token, when the server sets one",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ZoteroSeedsIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoteroSeedsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "502": {
+            "description": "Zotero refused or failed"
+          },
+          "503": {
+            "description": "Zotero is not set up"
+          }
+        },
+        "summary": "Seeds From Zotero",
+        "tags": [
+          "citations"
+        ]
+      }
+    },
     "/api/v1/radars/{radar_id}/topics": {
       "get": {
         "description": "The radar's topic model (the active one, or a given version): topics, sizes, and the refit mapping.",
@@ -4332,6 +4782,60 @@
         "summary": "Get Run",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/citations": {
+      "get": {
+        "description": "A run's recommended papers as a citation file, in rank order.",
+        "operationId": "run_citations_api_v1_runs__run_id__citations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "bibtex",
+              "enum": [
+                "bibtex",
+                "ris",
+                "csl"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {}
+            },
+            "description": "BibTeX, RIS, or CSL-JSON"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Citations",
+        "tags": [
+          "citations"
         ]
       }
     },

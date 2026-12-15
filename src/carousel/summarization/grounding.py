@@ -63,9 +63,14 @@ def _check(c: Any, index: Mapping[str, Passage]) -> str:
             return f"cites a passage that does not exist: {pid!r}"
         if not isinstance(quote, str) or len(quote.strip()) < MIN_QUOTE_CHARS:
             return f"quote from {pid} is empty or too short"
-        if normalized(quote).strip(" .") not in normalized(index[pid].text):
+        if not verify_quote(pid, quote, index):
             return f"quote not found verbatim in {pid}"
     return ""
+
+
+def verify_quote(passage_id: str, quote: str, index: Mapping[str, Passage]) -> bool:
+    """Whether ``quote`` is found verbatim in the passage (whitespace and typographic variants aside)."""
+    return passage_id in index and normalized(quote).strip(" .") in normalized(index[passage_id].text)
 
 
 def check_claim(claim: Any, passages: Sequence[Passage]) -> str:
@@ -79,4 +84,4 @@ def cited(fields: Mapping[str, FieldResult], passages: Sequence[Passage]) -> Lis
     return [p for p in passages if p.id in used]
 
 
-__all__ = ["MIN_QUOTE_CHARS", "check_claim", "cited", "ground"]
+__all__ = ["MIN_QUOTE_CHARS", "check_claim", "cited", "ground", "verify_quote"]

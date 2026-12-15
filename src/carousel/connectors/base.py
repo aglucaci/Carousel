@@ -13,6 +13,7 @@ import abc
 import dataclasses
 import datetime as dt
 import hashlib
+import http.client
 import json
 import ssl
 import time
@@ -29,7 +30,7 @@ from carousel.core.paper import SourceRecord, UTCDateTime
 
 USER_AGENT = f"carousel/{__version__}"
 
-KEPT_HEADERS = ("content-type", "retry-after")
+KEPT_HEADERS = ("content-type", "last-modified-version", "retry-after")
 """Response headers kept in caches and fixtures (plus any ``x-ratelimit-*``)."""
 
 
@@ -57,6 +58,7 @@ class Request:
     secret_params: Tuple[Tuple[str, str], ...] = dataclasses.field(default=(), compare=False, repr=False)
     secret_headers: Tuple[Tuple[str, str], ...] = dataclasses.field(default=(), compare=False, repr=False)
     method: str = "GET"  # POST sends params form-encoded in the body (for queries too long for a URL)
+    json_body: Optional[str] = None  # POST only: sent as application/json instead of form-encoded params
 
     @classmethod
     def build(
@@ -67,17 +69,22 @@ class Request:
         secret_params: Optional[Mapping[str, Optional[str]]] = None,
         secret_headers: Optional[Mapping[str, Optional[str]]] = None,
         method: str = "GET",
+        json_body: Optional[str] = None,
     ) -> "Request":
         def norm(m: Optional[Mapping[str, Any]]) -> Tuple[Tuple[str, str], ...]:
             return tuple(sorted((k, str(v)) for k, v in (m or {}).items() if v is not None))
 
         if method not in ("GET", "POST"):
             raise ValueError(f"unsupported method {method}")
-        return cls(url, norm(params), norm(headers), norm(secret_params), norm(secret_headers), method)
+        if json_body is not None and (method != "POST" or params or secret_params):
+            raise ValueError("a JSON body needs POST and no params")
+        return cls(url, norm(params), norm(headers), norm(secret_params), norm(secret_headers), method, json_body)
 
     def key(self) -> str:
         """Identity of the request for caching and fixtures. Excludes secrets."""
         k = self.url + ("?" + urllib.parse.urlencode(self.params) if self.params else "")
+        if self.json_body is not None:
+            k += " sha256:" + hashlib.sha256(self.json_body.encode("utf-8")).hexdigest()[:16]
         return k if self.method == "GET" else f"{self.method} {k}"
 
     def full_url(self) -> str:
@@ -89,6 +96,8 @@ class Request:
     def body(self) -> Optional[bytes]:
         if self.method == "GET":
             return None
+        if self.json_body is not None:
+            return self.json_body.encode("utf-8")
         return urllib.parse.urlencode(self.params + self.secret_params).encode("utf-8")
 
 
@@ -106,7 +115,11 @@ class Response:
         return self.body.decode("utf-8")
 
     def json(self) -> Any:
-        return json.loads(self.body)
+        try:
+            return json.loads(self.body)
+        except ValueError as exc:  # e.g. an HTML error page or a truncated body sent with status 200
+            snippet = self.body[:100].decode("utf-8", "replace")
+            raise ConnectorError(f"the source returned invalid JSON ({exc}): {snippet!r}", status=self.status) from exc
 
     def header(self, name: str) -> Optional[str]:
         return self.headers.get(name.lower())
@@ -135,14 +148,19 @@ class UrllibTransport(Transport):
         headers = {"User-Agent": USER_AGENT, **dict(request.headers), **dict(request.secret_headers)}
         body = request.body()
         if body is not None:
-            headers.setdefault("Content-Type", "application/x-www-form-urlencoded")
+            headers.setdefault("Content-Type", "application/x-www-form-urlencoded" if request.json_body is None
+                               else "application/json")
         req = urllib.request.Request(request.full_url(), data=body, headers=headers, method=request.method)
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 return Response(resp.status, resp.read(), _kept_headers(dict(resp.headers)))
         except urllib.error.HTTPError as exc:
-            return Response(exc.code, exc.read() or b"", _kept_headers(dict(exc.headers or {})))
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            try:
+                error_body = exc.read() or b""
+            except (http.client.HTTPException, OSError):  # the status is what matters
+                error_body = b""
+            return Response(exc.code, error_body, _kept_headers(dict(exc.headers or {})))
+        except (http.client.HTTPException, OSError) as exc:  # URLError and timeouts are OSErrors; a cut-off body is not
             hint = ""
             if isinstance(getattr(exc, "reason", exc), ssl.SSLCertVerificationError):
                 hint = (" (Python could not verify the HTTPS certificate. On macOS python.org builds, run "

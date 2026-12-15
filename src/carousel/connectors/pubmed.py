@@ -251,7 +251,9 @@ class PubMedConnector(Connector):
                 "retmax": min(self.page_size, query.max_results - len(pmids)),
             }
             try:
-                data = self.client.get(self._request("esearch.fcgi", params)).json()["esearchresult"]
+                data = self.client.get(self._request("esearch.fcgi", params)).json().get("esearchresult")
+                if data is None:
+                    raise ConnectorError("PubMed ESearch returned no search result")
             except ConnectorError as exc:
                 if pages == 0:
                     raise

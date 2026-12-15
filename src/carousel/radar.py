@@ -327,7 +327,7 @@ class Radar:
         c = self.config
         return {
             "radar_id": self.radar_id, "radar_name": c.radar_name, "description": c.description,
-            "research_question": c.research_question, "sources": [s.value for s in c.sources],
+            "research_question": c.research_question, "question_tracking": c.question_tracking, "sources": [s.value for s in c.sources],
             "queries": list(c.queries), "mode": c.mode.value, "window_days": c.filters.days,
             "themes": {k: (v.description or k) for k, v in c.signal_profile.items()},
             "config_hash": c.config_hash(),
@@ -489,6 +489,11 @@ class Radar:
                 "looked_up": linked_after["looked_up"], "found": linked_after["found"],
                 "unresolved": linked_after["unresolved"], "errors": linked_after["errors"],
             }
+            if cfg.question_tracking:
+                from carousel.intelligence.question import question_inputs
+
+                ranking_meta["question_tracking"] = question_inputs(st, cfg.research_question,
+                                                                    [it.paper_id for it in ranking.items])
             ranking_meta["window"] = {"start": start.isoformat(), "end": as_of.isoformat(), "days": days}
 
             started_iso = _iso(started)
@@ -515,6 +520,10 @@ class Radar:
                     states[pid] = paper_state(paper, st.version_links(pid))
             st.save_paper_states(run_id, states)
             st.save_events(events_for_run(st, run_id))
+            if cfg.question_tracking:
+                from carousel.intelligence.question import question_events_for_run
+
+                st.save_events(question_events_for_run(st, run_id))
 
             # ---- topics: the radar's first model once it has enough papers, then assign each scan's papers ----
             from carousel.intelligence.topics import update_topics

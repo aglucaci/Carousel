@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / "tests"))
 
 from carousel.core.paper import SourceRecord  # noqa: E402
+from carousel.intelligence.question import QUESTION_VERSION, match, question_terms, terms_needed  # noqa: E402
 from carousel.intelligence.topic_events import derive_topic_events  # noqa: E402
 from carousel.intelligence.topics import fit_radar  # noqa: E402
 from carousel.summarization import RuleBasedProvider, extract_paper  # noqa: E402
@@ -91,6 +92,17 @@ def main() -> int:
                "events_version": "1", "papers": [{"paper_id": paper.paper_id, "title": paper.title,
                                                   "doi": "10.5555/carousel-demo", "earliest_public_date": "2026-12-08"}],
                "findings": findings}
+        question = "Can prime editing restore visual function?"
+        terms = question_terms(question)
+        on_question = [{**{k: f[k] for k in ("text", "quote", "section")}, "passage_id": c.evidence[0].passage_id, **hit}
+                       for f, c in zip(findings, ex.fields["findings"].claims)
+                       if (hit := match(terms, f["quote"], paper.title))]
+        upd = {**pub, "event_id": "ev_question_demo", "type": "scientific_evidence_update", "events_version": QUESTION_VERSION,
+               "evidence": {"run_id": "run_2", "new_publication_event": pub["event_id"], "question": question,
+                            "question_terms": terms, "terms_needed": terms_needed(terms), "findings": on_question,
+                            "coverage": ex.coverage.scope, "doi": "10.5555/carousel-demo"},
+               "findings": [f for f in findings if any(f["quote"] == x["quote"] for x in on_question)]}
+        assert on_question, "the demo finding should be on the demo question"
         flu = st.get(st.find_source("pubmed", "flu0").paper_id)
         rev = {"event_id": "ev_retraction_demo", "type": "publication_revision", "kind": "retraction", "radar_id": "lab",
                "run_id": "run_2", "date": "2026-12-15", "paper_id": flu.paper_id, "title": flu.title,
@@ -102,7 +114,7 @@ def main() -> int:
         st.close()
     out = {"radars": [{"radar_id": "lab", "title": "Lab", "description": "", "state": "active", "n_runs": 2,
                        "created_at": "2026-12-01T00:00:00Z", "updated_at": "2026-12-15T00:00:00Z"}],
-           "events": [pub, *events, rev]}
+           "events": [pub, upd, *events, rev]}
     (HERE / "fixtures" / "trends.json").write_text(json.dumps({"radars": out["radars"], "trends": trends}, indent=1,
                                                                ensure_ascii=False, default=str) + "\n", encoding="utf-8")
     path = HERE / "fixtures" / "whats-new.json"

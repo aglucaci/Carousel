@@ -12,6 +12,9 @@
 #   CAROUSEL_SMTP_HOST, _PORT, _SECURITY, _USER, _PASSWORD, _FROM
 #                                    an SMTP server for digest emails (without one, email deliveries are
 #                                    recorded as failed; Markdown and RSS digests always work)
+#   ZOTERO_API_KEY, ZOTERO_LIBRARY, ZOTERO_COLLECTION
+#                                    send saved papers to Zotero: a key with write access, users/<ID> or
+#                                    groups/<ID>, and optionally a collection key
 #   CAROUSEL_PUBLIC_URL              the web app's address, for links in digests (default http://localhost:3000)
 #
 # Data persists in the pgdata and engine volumes; `docker compose down -v` deletes it.
@@ -75,6 +78,9 @@ services:
     environment:
       <<: [*carousel-env, *smtp-env]
       OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
+      ZOTERO_API_KEY: ${ZOTERO_API_KEY:-}
+      ZOTERO_LIBRARY: ${ZOTERO_LIBRARY:-}
+      ZOTERO_COLLECTION: ${ZOTERO_COLLECTION:-}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
       interval: 3s

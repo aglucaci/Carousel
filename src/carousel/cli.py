@@ -697,13 +697,87 @@ def cmd_export(args: argparse.Namespace) -> int:
             return 1
         prev_id = store.previous_run_id(run["radar_id"], run["started_at"])
         res = ScanResults(run, store.get_run(prev_id) if prev_id else None)
+        cites = _citations(store, [it["paper_id"] for it in run["items"]])
+    for fmt in ("bibtex", "ris", "csl"):
+        if getattr(args, fmt):
+            _write_citations(cites, fmt, getattr(args, fmt))
     if args.csv:
         print(f"wrote {res.to_csv(args.csv)}")
     if args.json:
         res.to_json(args.json)
         print(f"wrote {args.json}")
-    if not (args.csv or args.json):
+    if not (args.csv or args.json or args.bibtex or args.ris or args.csl):
         print(res.to_json())
+    return 0
+
+
+def _citations(store, paper_ids):
+    from carousel.citations import Citation
+
+    ids = dict.fromkeys(store.resolve(pid) for pid in paper_ids)
+    return [Citation.from_paper(p) for p in map(store.get, ids) if p is not None]
+
+
+def _write_citations(cites, fmt: str, path: Optional[str]) -> None:
+    from pathlib import Path
+
+    from carousel.citations import render
+
+    text = render(cites, fmt)
+    if path:
+        Path(path).write_text(text, encoding="utf-8")
+        print(f"wrote {path} ({len(cites)} papers)")
+    else:
+        print(text, end="")
+
+
+def cmd_library(args: argparse.Namespace) -> int:
+    from carousel.database import StoreError
+
+    try:
+        store = _open_store(args.store)
+    except (FileNotFoundError, StoreError) as exc:
+        print(f"FAIL {exc}", file=sys.stderr)
+        return 1
+    with store:
+        cites = _citations(store, store.saved_papers(args.radar))
+    if args.format == "text":
+        for c in cites:
+            print(f"{c.paper_id}  {c.date or '-':<10}  {c.title or ''}")
+        print(f"{len(cites)} saved paper(s), as of each radar's last scan")
+    else:
+        _write_citations(cites, args.format, args.out)
+    return 0
+
+
+def cmd_zotero(args: argparse.Namespace) -> int:
+    from carousel.connectors import ConnectorError
+    from carousel.database import StoreError
+    from carousel.integrations.zotero import ZoteroClient, ZoteroError, ZoteroSettings
+    from carousel.integrations.zotero_seeds import SeedsNotWritten, add_seed_papers
+
+    try:
+        client = ZoteroClient(ZoteroSettings.from_env())
+        if args.action == "push":
+            with _open_store(args.store) as store:
+                cites = _citations(store, store.saved_papers(args.radar))
+            r = client.push(cites, args.collection)
+            print(f"{r.library}" + (f", collection {r.collection}" if r.collection else "") + f": {len(r.created)} added, "
+                  f"{len(r.added_to_collection)} put in the collection, {len(r.already_there)} already there")
+            for f in r.failed:
+                print(f"FAIL {f['paper_id']}: {f['error']}", file=sys.stderr)
+            return 1 if r.failed else 0
+        dois, without = client.collection_dois(args.collection)
+        for title in without:
+            print(f"skipped (no DOI): {title}", file=sys.stderr)
+        if not args.write:
+            print("\n".join(dois))
+            return 0
+        added = add_seed_papers(args.write, dois)
+        print(f"{len(added)} seed paper(s) added to {args.write}, {len(dois) - len(added)} already there")
+    except (ZoteroError, ConnectorError, StoreError, SeedsNotWritten, OSError) as exc:
+        print(f"FAIL {exc}", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -997,7 +1071,29 @@ def build_parser() -> argparse.ArgumentParser:
     ex.add_argument("--store", default="carousel.db")
     ex.add_argument("--csv")
     ex.add_argument("--json")
+    ex.add_argument("--bibtex", metavar="FILE.bib")
+    ex.add_argument("--ris", metavar="FILE.ris")
+    ex.add_argument("--csl", metavar="FILE.json", help="CSL-JSON, for Zotero, Pandoc, and citeproc")
     ex.set_defaults(func=cmd_export)
+
+    li = sub.add_parser("library", help="Saved papers, listed or as BibTeX, RIS, or CSL-JSON")
+    li.add_argument("--store", default="carousel.db")
+    li.add_argument("--radar", metavar="RADAR_ID", help="Only papers saved in this radar")
+    li.add_argument("--format", choices=("text", "bibtex", "ris", "csl"), default="text")
+    li.add_argument("--out", help="Write here instead of standard output (citation formats)")
+    li.set_defaults(func=cmd_library)
+
+    zo = sub.add_parser("zotero", help="Send saved papers to Zotero, or read a collection as seed papers; "
+                                       "needs ZOTERO_API_KEY and ZOTERO_LIBRARY")
+    zos = zo.add_subparsers(dest="action", required=True, metavar="ACTION")
+    zp = zos.add_parser("push", help="Add saved papers to Zotero; papers already there are not added again")
+    zp.add_argument("--store", default="carousel.db")
+    zp.add_argument("--radar", metavar="RADAR_ID", help="Only papers saved in this radar")
+    zp.add_argument("--collection", metavar="KEY", help="Collection key (default: $ZOTERO_COLLECTION, or the library itself)")
+    zi = zos.add_parser("seeds", help="A collection's DOIs, for a radar's seed_papers")
+    zi.add_argument("--collection", metavar="KEY", help="Collection key (default: $ZOTERO_COLLECTION)")
+    zi.add_argument("--write", metavar="RADAR.yml", help="Add them to this radar's seed_papers (comments are kept)")
+    zo.set_defaults(func=cmd_zotero)
 
     fe = sub.add_parser("feedback", help="Save, dismiss, or judge papers (edits the radar's feedback file)")
     fe.add_argument("radar", metavar="RADAR.yml")
