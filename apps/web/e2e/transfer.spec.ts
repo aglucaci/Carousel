@@ -13,6 +13,7 @@ const fx = fixture as unknown as {
   explanation: Record<string, { details: { transfer: { quote: string } } }>;
   transfers: string[];
   near: string[];
+  queue: { items: { key: string; title: string; quote: string; paper_id: string }[] };
 };
 
 test.beforeEach(async ({ page }) => {
@@ -48,4 +49,41 @@ test("a method transfer is labelled a hypothesis, with the paper's own words", a
   await expect(drawer.getByTestId("transfer")).toContainText("an idea to consider, not a finding");
   await expect(drawer.getByTestId("transfer-quote")).toContainText(fx.explanation[id].details.transfer.quote);
   await expect(drawer.getByTestId("explanation")).toContainText("Hypothesis, not a finding");
+});
+
+test("an annotator judges the transfers, sees only their own judgments, and can change one", async ({ page }) => {
+  const saved: Record<string, { judgment: string; note: string | null }> = {};
+  const asked: string[] = [];
+  await page.route("**/api/v1/transfers/queue*", (r) => {
+    asked.push(new URL(r.request().url()).search);
+    return r.fulfill({ json: { ...fx.queue, items: fx.queue.items.map((x) => ({ ...x, ...saved[x.key] })) } });
+  });
+  await page.route("**/api/v1/transfers/judgments", (r) => {
+    const b = r.request().postDataJSON();
+    expect(b.annotator).toBe("AB");
+    saved[b.key] = { judgment: b.judgment, note: b.note };
+    return r.fulfill({ status: 201, json: { ...b, judged_at: "2026-12-15T00:00:00Z" } });
+  });
+
+  await page.goto("/?radar=escape");
+  await page.locator(`[data-testid="paper-card"][data-paper="${fx.transfers[0]}"]`).getByRole("button", { name: "Why this paper?" }).click();
+  await page.getByRole("link", { name: "Judge this radar's method transfers" }).click();
+  await page.getByLabel(/Your name or initials/).fill("AB");
+  await page.getByRole("button", { name: "Start" }).click();
+
+  const items = page.getByTestId("transfer-item");
+  await expect(items).toHaveCount(fx.transfers.length);
+  expect(asked[0]).toContain("annotator=AB");
+  await expect(page.getByTestId("progress")).toContainText(`0 of ${fx.transfers.length} judged`);
+  await expect(items.first()).toContainText(fx.queue.items[0].quote);
+  await items.first().getByLabel("Note (optional)").fill("Same selection design.");
+  await items.first().getByRole("button", { name: "Useful", exact: true }).click();
+  await expect(items.first().getByRole("button", { name: "Useful", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("progress")).toContainText("1 of");
+  await items.first().getByRole("button", { name: "Plausible" }).click();
+  await expect(items.first()).toHaveAttribute("data-judgment", "plausible");
+  expect(saved[fx.queue.items[0].key]).toEqual({ judgment: "plausible", note: "Same selection design." });
+
+  await page.reload(); // the name is remembered, and the judgment comes back from the server
+  await expect(items.first()).toHaveAttribute("data-judgment", "plausible");
 });

@@ -468,6 +468,28 @@ class UserFeedback(Base):
     )
 
 
+class TransferJudgment(Base):
+    """One expert's judgment of one Method Transfer hypothesis (plan task 36), with the versions that made it.
+
+    Append-only: an annotator's latest judgment of a hypothesis counts, and earlier ones stay.
+    """
+
+    __tablename__ = "transfer_judgments"
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    annotator: Mapped[str] = mapped_column(String(64))
+    hypothesis_key: Mapped[str] = mapped_column(String(32), index=True)  # carousel.evaluation.transfer.hypotheses
+    radar_id: Mapped[str] = mapped_column(ForeignKey("radars.id", ondelete="CASCADE"), index=True)
+    run_id: Mapped[str] = mapped_column(ForeignKey("recommendation_runs.id", ondelete="CASCADE"), index=True)
+    paper_id: Mapped[str] = mapped_column(ForeignKey("papers.id"), index=True)
+    judgment: Mapped[str] = mapped_column(String(16))
+    note: Mapped[Optional[str]] = mapped_column(Text)
+    ranking_version: Mapped[str] = mapped_column(String(32))
+    transfer_version: Mapped[str] = mapped_column(String(32))
+    shared_version: Mapped[str] = mapped_column(Text)  # the shared topic map's classifier version
+    at: Mapped[dt.datetime] = mapped_column(TS)
+    __table_args__ = (CheckConstraint("judgment IN ('useful', 'plausible', 'not_a_transfer')", name="judgment"),)
+
+
 class Collection(Base):
     __tablename__ = "collections"
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)

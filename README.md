@@ -359,6 +359,18 @@ finding; papers with corrections, retractions, or notices are never offered.
 0.2.0. Runs before 2026-11 used the ETHER-era score,
 `0.0.1-ether`, and are kept in the run history under that version.
 
+**Judging transfers.** Open `/transfers` in the web app (add `?radar=ID` for one
+radar), or write a CSV sheet per annotator, then report precision at K and
+agreement (Cohen's κ) from the app's export or the filled-in sheets:
+
+```bash
+carousel eval transfer-sheet --store carousel.db --annotator AB --annotator CD
+carousel eval transfer transfers-AB.csv transfers-CD.csv --out transfer-report
+```
+
+Annotators see only their own judgments. Names are self-declared: the app has no
+accounts, so anyone who can reach the API can read the export.
+
 ## Run history and Research Delta
 
 Research Delta needs history: you can only say what changed if you kept what
@@ -426,7 +438,7 @@ done-when checks for each task, is in [`CAROUSEL_PLAN.md`](CAROUSEL_PLAN.md).
 | **1. Functional MVP** | **Engine:** canonical paper records, OpenAlex + PubMed, careful dedup, lexical + semantic candidates, relevance/novelty/methods ranking with modes, `carousel scan` and a Python `Radar` API. **App:** FastAPI + Postgres/pgvector, Next.js (For You, Radars, Library, "Why this paper?"), save/dismiss, Docker Compose | Done for local use: the engine, Postgres, the REST API, the web app, and Docker Compose |
 | **2. Continuous intelligence** | Scheduled ingestion, Europe PMC + Crossref (retractions, corrections, preprint links), arXiv, versioned explanations, feedback learning, email/RSS digests, evidence-grounded summaries | Done: scheduled scans with pause/resume, newly published vs newly observed labels, Crossref corrections/retractions, Europe PMC (licensed full texts, annotations), arXiv, preprint-publication linking, versioned explanations, the feedback-adjusted profile, digests, the first Research Delta events, and grounded extraction |
 | **3. Research Delta** | Topic clusters and observations, statistical trend detection (negative binomial, multiple-testing control), the **What's New** change log, **Trends** with baselines and uncertainty | Done: versioned topics per radar (task 24), weekly topic counts with denominators (task 25), the trend model (task 26), artifact checks (task 27), topic events (task 28), What's New v2 (task 29), the Trends page (task 30), and the Study C harness (task 31: `carousel eval delta`) are done. On the draft starter benchmark (5 episodes, recorded PubMed counts): precision 100%, recall 1/3, JN.1 flagged 50 days before its expert date; H5N1 in dairy cattle and mpox clade I are missed (see `benchmarks/delta/starter.yml`); annotations await review (open decision 7) |
-| **4. Advanced discovery** | Method Transfer, literature graphs, Zotero, public API docs, collaborative radars, benchmark dataset, software paper | In progress: the citation graph (task 32), Explore (task 33), the shared topic map (task 34), and Method Transfer (task 35) are done; expert judgments of transfers are next |
+| **4. Advanced discovery** | Method Transfer, literature graphs, Zotero, public API docs, collaborative radars, benchmark dataset, software paper | In progress: the citation graph (task 32), Explore (task 33), the shared topic map (task 34), Method Transfer (task 35), and its expert judgments (task 36) are done |
 
 Deliberately out of scope at first: autonomous research agents, automatic
 systematic reviews, contradiction detection, a full corpus mirror, AI quality
