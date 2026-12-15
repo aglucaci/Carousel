@@ -3296,6 +3296,7 @@
     },
     "/api/v1/health": {
       "get": {
+        "description": "Whether the API, its database, and its queue are up. Needs no token, even on a server with users.",
         "operationId": "health_api_v1_health_get",
         "parameters": [
           {
@@ -3399,6 +3400,7 @@
     },
     "/api/v1/jobs/{job_id}": {
       "get": {
+        "description": "A scan job's status, and its run ID once finished.",
         "operationId": "get_job_api_v1_jobs__job_id__get",
         "parameters": [
           {
@@ -3737,6 +3739,7 @@
     },
     "/api/v1/papers": {
       "get": {
+        "description": "Search the papers this server has collected, for any radar.",
         "operationId": "search_api_v1_papers_get",
         "parameters": [
           {
@@ -3816,6 +3819,7 @@
     },
     "/api/v1/papers/{paper_id}": {
       "get": {
+        "description": "One paper: its identifiers, versions, notices, and the source records behind it.",
         "operationId": "get_paper_api_v1_papers__paper_id__get",
         "parameters": [
           {
@@ -3876,6 +3880,7 @@
     },
     "/api/v1/papers/{paper_id}/explanation": {
       "get": {
+        "description": "Why a paper was recommended: the reasons and scores stored with the run (the latest that has it by default).",
         "operationId": "explain_api_v1_papers__paper_id__explanation_get",
         "parameters": [
           {
@@ -4022,6 +4027,7 @@
         ]
       },
       "post": {
+        "description": "Create a radar from a config, or update one you can edit (a changed config becomes a new version).",
         "operationId": "create_radar_api_v1_radars_post",
         "parameters": [
           {
@@ -4148,6 +4154,7 @@
     },
     "/api/v1/radars/{radar_id}": {
       "get": {
+        "description": "One radar: its config, schedule, and your role.",
         "operationId": "get_radar_api_v1_radars__radar_id__get",
         "parameters": [
           {
@@ -4277,6 +4284,7 @@
     },
     "/api/v1/radars/{radar_id}/delta": {
       "get": {
+        "description": "How the latest run's recommendations differ from the run before: entered, left, and moved.",
         "operationId": "delta_api_v1_radars__radar_id__delta_get",
         "parameters": [
           {
@@ -5049,6 +5057,7 @@
     },
     "/api/v1/radars/{radar_id}/papers": {
       "get": {
+        "description": "A run's recommendations in rank order (the latest run by default), with your own feedback on each.",
         "operationId": "ranked_api_v1_radars__radar_id__papers_get",
         "parameters": [
           {
@@ -5125,6 +5134,7 @@
     },
     "/api/v1/radars/{radar_id}/runs": {
       "get": {
+        "description": "The radar's runs, newest first.",
         "operationId": "list_runs_api_v1_radars__radar_id__runs_get",
         "parameters": [
           {
@@ -5199,6 +5209,7 @@
         ]
       },
       "post": {
+        "description": "Queue a scan and return its job at once; poll `status_url` until it is `finished` or `failed`.",
         "operationId": "start_scan_api_v1_radars__radar_id__runs_post",
         "parameters": [
           {
@@ -5628,6 +5639,7 @@
     },
     "/api/v1/runs/{run_id}": {
       "get": {
+        "description": "One run as stored: settings, versions, and what each source returned.",
         "operationId": "get_run_api_v1_runs__run_id__get",
         "parameters": [
           {

@@ -196,6 +196,7 @@ def create_app(settings: Optional[Settings] = None, *, queue: Any = None,
 
     @app.get(f"{API_PREFIX}/health", response_model=schemas.Health, tags=["meta"])
     def health() -> schemas.Health:
+        """Whether the API, its database, and its queue are up. Needs no token, even on a server with users."""
         db = queue_state = "ok"
         try:
             with engine.connect() as c:
@@ -230,6 +231,7 @@ def create_app(settings: Optional[Settings] = None, *, queue: Any = None,
               responses={200: {"description": "Existing radar updated (a new version if the config changed)"}})
     def create_radar(body: schemas.RadarIn, response: Response, s: Session = Depends(session),
                      who: access.Caller = Depends(caller)) -> Any:
+        """Create a radar from a config, or update one you can edit (a changed config becomes a new version)."""
         try:
             cfg = RadarConfig.model_validate(body.config)
         except Exception as exc:
@@ -256,6 +258,7 @@ def create_app(settings: Optional[Settings] = None, *, queue: Any = None,
 
     @app.get(f"{API_PREFIX}/radars/{{radar_id}}", response_model=schemas.RadarOut, tags=["radars"])
     def get_radar(radar_id: str, s: Session = Depends(session), who: access.Caller = Depends(caller)) -> Any:
+        """One radar: its config, schedule, and your role."""
         return with_role(s, who, services.radar_detail(s, radar_id))
 
     @app.patch(f"{API_PREFIX}/radars/{{radar_id}}", response_model=schemas.RadarOut, tags=["radars"])
@@ -373,6 +376,7 @@ def create_app(settings: Optional[Settings] = None, *, queue: Any = None,
     @app.post(f"{API_PREFIX}/radars/{{radar_id}}/runs", response_model=schemas.JobOut, status_code=202,
               tags=["runs"])
     def start_scan(radar_id: str, body: Optional[schemas.ScanRequest] = None, s: Session = Depends(session)) -> Any:
+        """Queue a scan and return its job at once; poll `status_url` until it is `finished` or `failed`."""
         from carousel.workers.scan import enqueue_scan
 
         services.radar_config(s, radar_id)  # 404 if the radar or its config is missing
@@ -383,6 +387,7 @@ def create_app(settings: Optional[Settings] = None, *, queue: Any = None,
 
     @app.get(f"{API_PREFIX}/jobs/{{job_id}}", response_model=schemas.JobOut, tags=["runs"])
     def get_job(job_id: str, s: Session = Depends(session), who: access.Caller = Depends(caller)) -> Any:
+        """A scan job's status, and its run ID once finished."""
         from rq.exceptions import NoSuchJobError
         from rq.job import Job
 
@@ -395,10 +400,12 @@ def create_app(settings: Optional[Settings] = None, *, queue: Any = None,
 
     @app.get(f"{API_PREFIX}/radars/{{radar_id}}/runs", response_model=List[schemas.RunSummary], tags=["runs"])
     def list_runs(radar_id: str, limit: int = Query(50, ge=1, le=500), s: Session = Depends(session)) -> Any:
+        """The radar's runs, newest first."""
         return services.list_runs(s, radar_id, limit)
 
     @app.get(f"{API_PREFIX}/runs/{{run_id}}", response_model=schemas.RunDetail, tags=["runs"])
     def get_run(run_id: str, s: Session = Depends(session), who: access.Caller = Depends(caller)) -> Any:
+        """One run as stored: settings, versions, and what each source returned."""
         out = services.get_run(s, run_id)
         hide_unless_member(s, who, out["radar_id"], f"run {run_id!r}")
         return out
@@ -416,10 +423,12 @@ def create_app(settings: Optional[Settings] = None, *, queue: Any = None,
     @app.get(f"{API_PREFIX}/radars/{{radar_id}}/papers", response_model=schemas.RankedPapersOut, tags=["recommendations"])
     def ranked(radar_id: str, run_id: Optional[str] = None, s: Session = Depends(session),
                who: access.Caller = Depends(caller)) -> Any:
+        """A run's recommendations in rank order (the latest run by default), with your own feedback on each."""
         return services.ranked_papers(s, radar_id, run_id, who.user_id)
 
     @app.get(f"{API_PREFIX}/radars/{{radar_id}}/delta", response_model=schemas.DeltaOut, tags=["recommendations"])
     def delta(radar_id: str, s: Session = Depends(session)) -> Any:
+        """How the latest run's recommendations differ from the run before: entered, left, and moved."""
         return services.delta(s, radar_id)
 
     # ---- papers ----
@@ -427,15 +436,18 @@ def create_app(settings: Optional[Settings] = None, *, queue: Any = None,
     @app.get(f"{API_PREFIX}/papers", response_model=List[schemas.SearchHit], tags=["papers"])
     def search(q: str = Query(..., min_length=2, description="Full-text search over titles and abstracts"),
                limit: int = Query(20, ge=1, le=100), s: Session = Depends(session)) -> Any:
+        """Search the papers this server has collected, for any radar."""
         return services.search_papers(s, q, limit)
 
     @app.get(f"{API_PREFIX}/papers/{{paper_id}}", response_model=schemas.PaperOut, tags=["papers"])
     def get_paper(paper_id: str, s: Session = Depends(session)) -> Any:
+        """One paper: its identifiers, versions, notices, and the source records behind it."""
         return services.paper_detail(s, paper_id)
 
     @app.get(f"{API_PREFIX}/papers/{{paper_id}}/explanation", response_model=schemas.ExplanationOut, tags=["papers"])
     def explain(paper_id: str, radar_id: Optional[str] = None, run_id: Optional[str] = None,
                 s: Session = Depends(session), who: access.Caller = Depends(caller)) -> Any:
+        """Why a paper was recommended: the reasons and scores stored with the run (the latest that has it by default)."""
         return services.explanation(s, paper_id, radar_id, run_id, access.visible(s, who))
 
     # ---- feedback ----

@@ -53,6 +53,11 @@ jobs:
       - name: Unit tests
         run: python -m pytest -q
 
+      - name: Build documentation
+        # Fails if a route, command, option, config field, or public Python name is undocumented, or a link is broken.
+        # (The unit tests run every code example; see tests/test_docs.py.)
+        run: python scripts/build_docs.py --out /tmp/site
+
       - name: Validate radar configs
         run: |
           radars=(); for f in radars/*.yml; do case "$f" in *.feedback.yml) ;; *) radars+=("$f");; esac; done

@@ -27,13 +27,10 @@ duplicate terms are rejected with line numbers.
 | Wastewater Surveillance Radar | `wastewater_surveillance.yml` |
 | Single-Cell Genomics Radar | `single_cell_genomics.yml` |
 
-## Planned Commands
-
-These arrive with the connector and export work (see `CAROUSEL_PLAN.md`).
+## Use one
 
 ```bash
-carousel build examples/cancer_evolution.yml
-carousel clone examples/cancer_evolution.yml my_leukemia_radar.yml
-carousel export results/cancer_evolution/ --format csv
-carousel export results/cancer_evolution/ --format bibtex
+carousel scan examples/cancer_evolution.yml --csv cancer_evolution.csv
 ```
+
+To make your own, copy a template and edit it. The [guide](https://aglucaci.github.io/Carousel/guide/radars.html) explains the fields.

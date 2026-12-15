@@ -183,14 +183,17 @@ class ScanResults:
 
     @property
     def run_id(self) -> str:
+        """The run's ID (``run_...``)."""
         return self.run["run_id"]
 
     @property
     def items(self) -> List[Dict[str, Any]]:
+        """The recommendations in rank order, each with its score, components, flags, and details."""
         return self.run["items"]
 
     @property
     def coverage(self) -> List[Dict[str, Any]]:
+        """What each source returned, and what it did not (truncation, errors)."""
         return self.run["coverage"]
 
     def __len__(self) -> int:
@@ -200,9 +203,11 @@ class ScanResults:
         return iter(self.items)
 
     def paper_ids(self) -> List[str]:
+        """The recommended papers' IDs, in rank order."""
         return [i["paper_id"] for i in self.items]
 
     def rows(self) -> List[Dict[str, Any]]:
+        """The recommendations as flat rows, with the CSV's columns."""
         out = []
         for it in self.items:
             d, paper = it["details"], it["details"].get("paper", {})
@@ -223,6 +228,7 @@ class ScanResults:
         return out
 
     def to_csv(self, path: Union[str, Path]) -> Path:
+        """Write the recommendations as CSV; returns the path."""
         p = Path(path)
         with open(p, "w", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=CSV_COLUMNS)
@@ -231,12 +237,14 @@ class ScanResults:
         return p
 
     def to_dict(self) -> Dict[str, Any]:
+        """The full run, with :meth:`delta` and the radar's description."""
         out = {**self.run, "delta": self.delta()}
         if self.radar is not None:
             out["radar"] = self.radar
         return out
 
     def to_json(self, path: Optional[Union[str, Path]] = None) -> str:
+        """:meth:`to_dict` as JSON text, also written to ``path`` if given."""
         text = json.dumps(self.to_dict(), indent=2, ensure_ascii=False)
         if path is not None:
             Path(path).write_text(text + "\n", encoding="utf-8")
@@ -260,6 +268,7 @@ class ScanResults:
         }
 
     def summary(self, top: int = 10) -> str:
+        """The text `carousel scan` prints: coverage, notes, and the ``top`` papers."""
         r = self.run
         lines = [f"run {r['run_id']}  radar={r['radar_id']}  as_of={r['as_of']}  status={r['status']}  "
                  f"mode={r['mode']}  ranking={r['ranking_version']}  model={r['model_version'] or '-'}"]
@@ -288,6 +297,12 @@ class ScanResults:
 # -------------------------
 
 class Radar:
+    """A saved literature monitor: scan it, and read its stored runs.
+
+    Make one from a config file (:meth:`from_yaml`), a :class:`RadarConfig`, or just a ``topic``. Papers and runs go to
+    ``store``, a SQLite file (default ``carousel.db``).
+    """
+
     def __init__(
         self,
         config: Optional[RadarConfig] = None,
@@ -316,10 +331,12 @@ class Radar:
 
     @classmethod
     def from_yaml(cls, path: Union[str, Path], **kw: Any) -> "Radar":
+        """A radar from its config file; ``kw`` goes to :class:`Radar` (for example ``store=``)."""
         return cls(load_radar(path), path=path, **kw)
 
     @property
     def radar_id(self) -> str:
+        """The radar's stable ID, which its runs are stored under."""
         return self.config.radar_id or "radar"
 
     def summary(self) -> Dict[str, Any]:
@@ -566,6 +583,7 @@ class Radar:
                 st.close()
 
     def runs(self, store: Union[str, Path, PaperStore, None] = None) -> List[Dict[str, Any]]:
+        """This radar's stored runs, oldest first."""
         st, owned = self._open(store)
         try:
             return st.list_runs(self.radar_id)

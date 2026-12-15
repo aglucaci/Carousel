@@ -41,6 +41,9 @@ changed in my field, why does it matter, and what should I read next?"**
 
 ---
 
+**[Documentation](https://aglucaci.github.io/Carousel/guide/index.html)**: getting started, guides, and references for the
+command line, Python, and the REST API. Changes are in [`CHANGELOG.md`](CHANGELOG.md).
+
 ## What works today
 
 | Capability | Where | Notes |
@@ -425,8 +428,9 @@ carousel eval transfer-sheet --store carousel.db --annotator AB --annotator CD
 carousel eval transfer transfers-AB.csv transfers-CD.csv --out transfer-report
 ```
 
-Annotators see only their own judgments. Names are self-declared: the app has no
-accounts, so anyone who can reach the API can read the export.
+Annotators see only their own judgments. On a server without users, names are
+self-declared and anyone who can reach the API can read the export; with users,
+judgments carry the signed-in user, and only a radar's owners can export them.
 
 ## Run history and Research Delta
 
@@ -476,8 +480,10 @@ openapi/             The committed API contract (checked against the app in CI)
 scripts/
   snapshot.py                run snapshots: write / backfill / reindex
   validate_ranking.py        P@K, R@K, nDCG@K evaluation
+  build_docs.py              the public documentation
 tests/               unittest/pytest suite
-docs/                GitHub Pages dashboard, generated daily by `carousel site` (do not edit by hand)
+docs/                GitHub Pages: the dashboard and the documentation, generated daily (do not edit by hand)
+guide/               Documentation sources (Markdown); scripts/build_docs.py builds them and the references
 logo/                Logo SVG/PNG and the generator script
 manuscript/          Paper draft and validation plan
 CAROUSEL_PLAN.md     Implementation plan: phases, tasks, done-when checks
@@ -495,7 +501,7 @@ done-when checks for each task, is in [`CAROUSEL_PLAN.md`](CAROUSEL_PLAN.md).
 | **1. Functional MVP** | **Engine:** canonical paper records, OpenAlex + PubMed, careful dedup, lexical + semantic candidates, relevance/novelty/methods ranking with modes, `carousel scan` and a Python `Radar` API. **App:** FastAPI + Postgres/pgvector, Next.js (For You, Radars, Library, "Why this paper?"), save/dismiss, Docker Compose | Done for local use: the engine, Postgres, the REST API, the web app, and Docker Compose |
 | **2. Continuous intelligence** | Scheduled ingestion, Europe PMC + Crossref (retractions, corrections, preprint links), arXiv, versioned explanations, feedback learning, email/RSS digests, evidence-grounded summaries | Done: scheduled scans with pause/resume, newly published vs newly observed labels, Crossref corrections/retractions, Europe PMC (licensed full texts, annotations), arXiv, preprint-publication linking, versioned explanations, the feedback-adjusted profile, digests, the first Research Delta events, and grounded extraction |
 | **3. Research Delta** | Topic clusters and observations, statistical trend detection (negative binomial, multiple-testing control), the **What's New** change log, **Trends** with baselines and uncertainty | Done: versioned topics per radar (task 24), weekly topic counts with denominators (task 25), the trend model (task 26), artifact checks (task 27), topic events (task 28), What's New v2 (task 29), the Trends page (task 30), and the Study C harness (task 31: `carousel eval delta`) are done. On the draft starter benchmark (5 episodes, recorded PubMed counts): precision 100%, recall 1/3, JN.1 flagged 50 days before its expert date; H5N1 in dairy cattle and mpox clade I are missed (see `benchmarks/delta/starter.yml`); annotations await review (open decision 7) |
-| **4. Advanced discovery** | Method Transfer, literature graphs, Zotero, public API docs, collaborative radars, benchmark dataset, software paper | In progress: the citation graph (task 32), Explore (task 33), the shared topic map (task 34), Method Transfer (task 35), its expert judgments (task 36), Zotero (task 37), collaborative radars (task 38), and question tracking (task 42) are done |
+| **4. Advanced discovery** | Method Transfer, literature graphs, Zotero, public API docs, collaborative radars, benchmark dataset, software paper | In progress: the citation graph (task 32), Explore (task 33), the shared topic map (task 34), Method Transfer (task 35), its expert judgments (task 36), Zotero (task 37), collaborative radars (task 38), public docs (task 39), and question tracking (task 42) are done |
 
 Deliberately out of scope at first: autonomous research agents, automatic
 systematic reviews, contradiction detection, a full corpus mirror, AI quality
@@ -523,7 +529,8 @@ python -m pytest -q
 carousel validate examples/*.yml
 ```
 
-New example radars must pass `carousel validate`.
+New example radars must pass `carousel validate`. The
+[contributor guide](guide/contributing.md) covers connectors, fixtures, and ranking versions.
 
 ## Citing
 

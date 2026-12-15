@@ -78,7 +78,7 @@ def _clean_terms(values: List[str], what: str, one: str) -> List[str]:
 
 class Filters(_Strict):
     date_range: str = Field("last_90_days", description="Candidate window, as last_<N>_days.")
-    language: str = "english"
+    language: str = Field("english", description="Recorded with the config; scans do not filter by language yet.")
 
     @field_validator("date_range")
     @classmethod
@@ -94,9 +94,9 @@ class Filters(_Strict):
 
 
 class SignalCategory(_Strict):
-    description: str = ""
-    terms: List[str] = Field(min_length=1)
-    weight: float = Field(1.0, gt=0, le=10)
+    description: str = Field("", description="What the category means; shown with matched papers.")
+    terms: List[str] = Field(min_length=1, description="Words or phrases to look for in the title and abstract.")
+    weight: float = Field(1.0, gt=0, le=10, description="Accepted, but ranking does not use it yet.")
 
     @field_validator("terms")
     @classmethod
@@ -132,12 +132,12 @@ class RankingWeights(_Strict):
     others are rescaled.
     """
 
-    relevance: float = Field(0.40, ge=0)
-    novelty: float = Field(0.20, ge=0)
-    method_match: float = Field(0.10, ge=0)
-    momentum: float = Field(0.15, ge=0)
-    discovery: float = Field(0.10, ge=0)
-    evidence: float = Field(0.15, ge=0)
+    relevance: float = Field(0.40, ge=0, description="Fit to the radar's interest profile.")
+    novelty: float = Field(0.20, ge=0, description="Distance from the papers seen before.")
+    method_match: float = Field(0.10, ge=0, description="Overlap with the radar's methods.")
+    momentum: float = Field(0.15, ge=0, description="Reserved: not scored yet.")
+    discovery: float = Field(0.10, ge=0, description="Method Transfer, when a shared topic map exists.")
+    evidence: float = Field(0.15, ge=0, description="Reserved: not scored yet.")
 
     @model_validator(mode="after")
     def _not_all_zero(self) -> "RankingWeights":
@@ -162,18 +162,22 @@ class RankingWeights(_Strict):
 
 
 class RadarConfig(_Strict):
-    schema_version: int = SCHEMA_VERSION
+    """A radar's validated config. :func:`load_radar` reads one from YAML; unknown fields are errors."""
+
+    schema_version: int = Field(SCHEMA_VERSION, description="Version of this config format: 1 or 2.")
     radar_id: Optional[str] = Field(None, description="Stable slug; defaults to the file name.")
-    radar_name: str = Field(min_length=1)
-    description: str = ""
-    sources: List[Source] = Field(min_length=1)
-    queries: List[str] = Field(min_length=1)
+    radar_name: str = Field(min_length=1, description="The name shown in lists, digests, and the app.")
+    description: str = Field("", description="What the radar is about; part of the interest profile.")
+    sources: List[Source] = Field(min_length=1, description="Where to search.")
+    queries: List[str] = Field(min_length=1, description="Words or phrases to search for; a paper may match any of them.")
     exclude: List[str] = Field(default_factory=list, description="Terms that remove a candidate.")
-    filters: Filters = Field(default_factory=Filters)
-    signal_profile: Dict[str, SignalCategory] = Field(default_factory=dict)
-    ranking: RankingWeights = Field(default_factory=RankingWeights)
-    scoring: Optional[LegacyScoring] = None
-    outputs: List[OutputFormat] = Field(default_factory=lambda: [OutputFormat.dashboard])
+    filters: Filters = Field(default_factory=Filters, description="Limits on the candidates, such as the date window.")
+    signal_profile: Dict[str, SignalCategory] = Field(
+        default_factory=dict, description="Themes of interest by name; a category named methods is the default methods_profile.")
+    ranking: RankingWeights = Field(default_factory=RankingWeights, description="Weight of each ranking signal.")
+    scoring: Optional[LegacyScoring] = Field(None, description="Old ETHER weights: accepted, but not used.")
+    outputs: List[OutputFormat] = Field(
+        default_factory=lambda: [OutputFormat.dashboard], description="Accepted, but nothing reads it yet; choose outputs on the command line.")
     # ---- schema v2 ----
     mode: Mode = Field(Mode.balanced, description="focused | balanced | exploratory")
     research_question: str = Field("", description="Optional; joins the interest profile for relevance.")
@@ -315,6 +319,7 @@ class RadarConfig(_Strict):
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
 
     def warnings(self) -> List[str]:
+        """Things that are allowed but probably not meant, for people to read."""
         out: List[str] = []
         if self.scoring is not None:
             out.append(
