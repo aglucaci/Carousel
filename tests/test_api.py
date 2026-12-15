@@ -204,6 +204,33 @@ class AcceptanceFlowTests(ApiTestCase):
             self.assertEqual(c.execute(text("SELECT count(*) FROM radar_versions WHERE radar_id = 'escape'")).scalar(), 2)
         engine.dispose()
 
+    def test_going_back_to_an_earlier_config(self) -> None:
+        changed = {**RADAR, "mode": "exploratory"}
+        for config, mode in ((RADAR, "balanced"), (changed, "exploratory"), (RADAR, "balanced"), (changed, "exploratory")):
+            self.assertEqual(self.post("/radars", {"config": config}).json()["config"]["mode"], mode)
+            self.assertEqual(self.get("/radars/escape").json()["config"]["mode"], mode)
+
+    def test_feedback_follows_a_merge(self) -> None:
+        self.post("/radars", {"config": RADAR})
+        self.scan()
+        items = self.get("/radars/escape/papers").json()["items"]
+        keep, gone = items[0]["paper_id"], items[1]["paper_id"]
+        self.post("/feedback", {"radar_id": "escape", "paper_id": gone, "action": "save"})
+        engine = postgres.engine(URL)
+        with engine.begin() as c:
+            c.execute(text("UPDATE papers SET status = 'merged', merged_into = :k WHERE id = :g"), {"k": keep, "g": gone})
+            # What the next scan logs for the merge: the feedback moves to the surviving paper at one instant.
+            for change in ("added", "removed"):
+                c.execute(text("INSERT INTO user_feedback (radar_id, paper_id, action, change, origin, at) "
+                               "VALUES ('escape', :k, 'save', :c, 'file', now())"), {"k": keep, "c": change})
+        engine.dispose()
+        self.assertEqual([x["paper_id"] for x in self.get("/library").json()], [keep])
+        saved = {i["paper_id"] for i in self.get("/radars/escape/papers").json()["items"] if i["saved"]}
+        self.assertEqual(saved, {keep, gone})  # the old run still lists both IDs
+        r = self.post("/feedback", {"radar_id": "escape", "paper_id": keep, "action": "save", "remove": True})
+        self.assertEqual(r.json()["state"]["save"], [])
+        self.assertEqual(self.get("/library").json(), [])
+
     def test_merged_paper_redirects(self) -> None:
         self.post("/radars", {"config": RADAR})
         self.scan()

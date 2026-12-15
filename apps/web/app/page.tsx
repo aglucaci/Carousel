@@ -73,7 +73,8 @@ function Feed({ radarId, runId }: { radarId: string; runId?: string }) {
     setBusy(item.paper_id);
     setActionError(undefined);
     try {
-      const { state } = await client.feedback(radarId, item.paper_id, action, on);
+      // The API answers with the current paper ID, which differs from the item's if the paper was merged.
+      const { paper_id: id, state } = await client.feedback(radarId, item.paper_id, action, on);
       setData((d) =>
         d && {
           ...d,
@@ -81,9 +82,9 @@ function Feed({ radarId, runId }: { radarId: string; runId?: string }) {
             it.paper_id === item.paper_id
               ? {
                   ...it,
-                  saved: state.save.includes(it.paper_id),
-                  dismissed: state.dismiss.includes(it.paper_id),
-                  feedback: Object.keys(state).filter((a) => state[a].includes(it.paper_id)),
+                  saved: state.save.includes(id),
+                  dismissed: state.dismiss.includes(id),
+                  feedback: Object.keys(state).filter((a) => state[a].includes(id)),
                 }
               : it,
           ),

@@ -445,7 +445,7 @@ export const client = {
       }`,
     ),
   feedback: (radarId: string, paperId: string, action: FeedbackAction, remove = false) =>
-    api<{ state: Record<string, string[]> }>("/feedback", {
+    api<{ paper_id: string; state: Record<string, string[]> }>("/feedback", {
       method: "POST",
       body: { radar_id: radarId, paper_id: paperId, action, remove },
     }),

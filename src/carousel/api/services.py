@@ -9,7 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import os
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
@@ -32,6 +32,8 @@ def upsert_radar(s: Session, cfg: RadarConfig, *, owner_id: Optional[str] = None
                  schedule: Optional[str] = None) -> Tuple[Dict[str, Any], bool]:
     """Create a radar, or add a new version if its config changed. Returns (radar, created).
 
+    Going back to a config the radar had before makes that version current again.
+
     ``schedule`` ('daily' | 'weekly') is set when given; ``None`` leaves an existing radar's schedule alone.
     """
     sched.validate(schedule)
@@ -52,8 +54,13 @@ def upsert_radar(s: Session, cfg: RadarConfig, *, owner_id: Optional[str] = None
     if version is None:
         s.add(m.RadarVersion(radar_id=rid, config_hash=h, schema_version=cfg.schema_version,
                              config=cfg.model_dump(mode="json")))
-    elif version.config is None:  # imported from a store, which only knew the hash
-        version.config = cfg.model_dump(mode="json")
+    else:
+        if version.config is None:  # imported from a store, which only knew the hash
+            version.config = cfg.model_dump(mode="json")
+            s.flush()
+        current = _current_version(s, rid)
+        if current is None or current.id != version.id:
+            version.effective_at = func.clock_timestamp()  # an earlier config again: later than every other version
     s.flush()
     return radar_detail(s, rid), created
 
@@ -151,10 +158,15 @@ def propose_radar(s: Session, *, topic: str, research_question: str = "", descri
     }
 
 
+def _current_version(s: Session, radar_id: str) -> Optional[m.RadarVersion]:
+    """The radar's most recently effective version that has a config."""
+    return s.scalars(select(m.RadarVersion).where(m.RadarVersion.radar_id == radar_id, m.RadarVersion.config.isnot(None))
+                     .order_by(m.RadarVersion.effective_at.desc(), m.RadarVersion.id.desc())).first()
+
+
 def radar_config(s: Session, radar_id: str) -> RadarConfig:
     """The radar's current config (its most recent version that has one)."""
-    v = s.scalars(select(m.RadarVersion).where(m.RadarVersion.radar_id == radar_id, m.RadarVersion.config.isnot(None))
-                  .order_by(m.RadarVersion.effective_at.desc(), m.RadarVersion.id.desc())).first()
+    v = _current_version(s, radar_id)
     if v is None:
         if s.get(m.Radar, radar_id) is None:
             raise NotFound(f"radar {radar_id!r}")
@@ -309,6 +321,7 @@ def ranked_papers(s: Session, radar_id: str, run_id: Optional[str] = None) -> Di
     items = s.scalars(select(m.RecommendationItem).where(m.RecommendationItem.run_id == run.id)
                       .order_by(m.RecommendationItem.rank)).all()
     state = current_feedback(s, radar_id)
+    current = _resolve_merged(s, {it.paper_id for it in items})  # feedback is kept under the surviving paper
     active: Dict[str, List[str]] = {}
     for action in ACTIONS:
         for pid in state.get(action, []):
@@ -317,8 +330,8 @@ def ranked_papers(s: Session, radar_id: str, run_id: Optional[str] = None) -> Di
         "run": _run_summary(run),
         "items": [{
             "rank": it.rank, "paper_id": it.paper_id, "score": it.score, "features": it.features, "flags": it.flags,
-            "paper": (it.explanation or {}).get("paper") or {}, "dismissed": "dismiss" in active.get(it.paper_id, []),
-            "saved": "save" in active.get(it.paper_id, []), "feedback": active.get(it.paper_id, []),
+            "paper": (it.explanation or {}).get("paper") or {}, "dismissed": "dismiss" in active.get(current[it.paper_id], []),
+            "saved": "save" in active.get(current[it.paper_id], []), "feedback": active.get(current[it.paper_id], []),
             "arrival": arrival.get(it.paper_id),
             "why": ((it.explanation or {}).get("explanation") or {}).get("summary"),
         } for it in items],
@@ -366,6 +379,24 @@ def resolve_paper(s: Session, paper_id: str) -> m.Paper:
     if p is None:
         raise NotFound(f"paper {paper_id!r}")
     return p
+
+
+def _resolve_merged(s: Session, paper_ids: Iterable[str]) -> Dict[str, str]:
+    """{paper_id: the paper it is now}, following merges; papers that were never merged map to themselves."""
+    out = {pid: pid for pid in paper_ids}
+    redirects: Dict[str, str] = {}
+    todo = set(out)
+    while todo:
+        found = dict(s.execute(select(m.Paper.id, m.Paper.merged_into)
+                               .where(m.Paper.id.in_(todo), m.Paper.merged_into.isnot(None))).all())
+        redirects.update(found)
+        todo = set(found.values()) - set(redirects)
+    for pid in out:
+        seen = set()
+        while out[pid] in redirects and out[pid] not in seen:
+            seen.add(out[pid])
+            out[pid] = redirects[out[pid]]
+    return out
 
 
 def paper_detail(s: Session, paper_id: str) -> Dict[str, Any]:
@@ -519,21 +550,26 @@ def record_feedback(s: Session, *, radar_id: str, paper_id: str, action: str, re
 def _feedback_state(s: Session, radar_id: Optional[str] = None) -> Dict[Tuple[str, str, str], dt.datetime]:
     """{(radar_id, paper_id, action): when it was turned on} for every action currently on.
 
-    Replays the append-only events in order, so the last change wins.
+    Replays the append-only events in order, so the last change wins. Events on a paper that has since been
+    merged count for the paper it merged into, so undoing works whichever ID the feedback was given under.
+    When a merge moves feedback, a scan logs "removed" (old ID) and "added" (new ID) at the same instant;
+    the feedback still stands, so removals are replayed first within an instant.
     """
     q = (select(m.UserFeedback.radar_id, m.UserFeedback.paper_id, m.UserFeedback.action, m.UserFeedback.change,
                 m.UserFeedback.at).where(m.UserFeedback.radar_id.isnot(None))
-         .order_by(m.UserFeedback.at, m.UserFeedback.id))
+         .order_by(m.UserFeedback.at, (m.UserFeedback.change == "added"), m.UserFeedback.id))
     if radar_id is not None:
         q = q.where(m.UserFeedback.radar_id == radar_id)
     state: Dict[Tuple[str, str, str], Optional[dt.datetime]] = {}
-    for rid, pid, action, change, at in s.execute(q):
-        state[(rid, pid, action)] = at if change == "added" else None
+    events = s.execute(q).all()
+    current = _resolve_merged(s, {e.paper_id for e in events})
+    for rid, pid, action, change, at in events:
+        state[(rid, current[pid], action)] = at if change == "added" else None
     return {k: v for k, v in state.items() if v is not None}
 
 
 def current_feedback(s: Session, radar_id: str) -> Dict[str, List[str]]:
-    """{action: [paper_id]}: the radar's feedback as it stands now."""
+    """{action: [paper_id]}: the radar's feedback as it stands now, by current paper ID (merges followed)."""
     out: Dict[str, List[str]] = {a: [] for a in ACTIONS}
     for (_, pid, action) in sorted(_feedback_state(s, radar_id)):
         out[action].append(pid)
@@ -562,11 +598,10 @@ def library(s: Session, radar_id: Optional[str] = None) -> List[Dict[str, Any]]:
     if radar_id is not None and s.get(m.Radar, radar_id) is None:
         raise NotFound(f"radar {radar_id!r}")
     saved = [(rid, pid, at) for (rid, pid, action), at in _feedback_state(s, radar_id).items() if action == "save"]
-    resolved = {pid: resolve_paper(s, pid).id for _, pid, _ in saved}
-    briefs = paper_briefs(s, sorted(set(resolved.values())))
+    briefs = paper_briefs(s, sorted({pid for _, pid, _ in saved}))
     titles = dict(s.execute(select(m.Radar.id, m.Radar.title)).all())
-    rows = [{"radar_id": rid, "radar_title": titles.get(rid), "paper_id": resolved[pid], "saved_at": at,
-             "paper": briefs.get(resolved[pid], {})} for rid, pid, at in saved]
+    rows = [{"radar_id": rid, "radar_title": titles.get(rid), "paper_id": pid, "saved_at": at,
+             "paper": briefs.get(pid, {})} for rid, pid, at in saved]
     return sorted(rows, key=lambda r: (r["saved_at"], r["radar_id"], r["paper_id"]), reverse=True)
 
 

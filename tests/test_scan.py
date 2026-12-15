@@ -11,8 +11,8 @@ from unittest import mock
 
 from carousel import Radar, cli
 from carousel import feedback as fb
-from carousel.connectors import ConnectorError, OpenAlexConnector, PubMedConnector, SearchResult
-from carousel.connectors.base import Connector, QueryCoverage
+from carousel.connectors import ConnectorError, HttpClient, OpenAlexConnector, PubMedConnector, SearchResult
+from carousel.connectors.base import Connector, QueryCoverage, Response, Transport
 from carousel.database import PaperStore
 from carousel.radar import CSV_COLUMNS
 from test_connectors import replay
@@ -92,6 +92,19 @@ class RescanTests(ScanTestCase):
         self.assertEqual(second.delta()["previous_run_id"], first.run_id)
         # Novelty on the second scan can only look at papers seen before each candidate: none were.
         self.assertIn("novelty", second.run["ranking"]["inactive_signals"])
+
+    def test_garbled_response_fails_only_its_source(self) -> None:
+        class Garbled(Transport):
+            def send(self, request):
+                return Response(200, b"<html>maintenance</html>")
+
+        conns = connectors()
+        conns["openalex"] = OpenAlexConnector(client=HttpClient(Garbled()), api_key="")
+        res = self.scan(connectors=conns)
+        cov = {c["source"]: c for c in res.coverage}
+        self.assertEqual((cov["openalex"]["status"], cov["pubmed"]["status"]), ("error", "ok"))
+        self.assertIn("invalid JSON", cov["openalex"]["error"])
+        self.assertEqual(len(res), 5)
 
     def test_source_failure_is_recorded_and_scan_continues(self) -> None:
         class Down(Connector):

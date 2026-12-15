@@ -13,6 +13,7 @@ import abc
 import dataclasses
 import datetime as dt
 import hashlib
+import http.client
 import json
 import ssl
 import time
@@ -106,7 +107,11 @@ class Response:
         return self.body.decode("utf-8")
 
     def json(self) -> Any:
-        return json.loads(self.body)
+        try:
+            return json.loads(self.body)
+        except ValueError as exc:  # e.g. an HTML error page or a truncated body sent with status 200
+            snippet = self.body[:100].decode("utf-8", "replace")
+            raise ConnectorError(f"the source returned invalid JSON ({exc}): {snippet!r}", status=self.status) from exc
 
     def header(self, name: str) -> Optional[str]:
         return self.headers.get(name.lower())
@@ -141,8 +146,12 @@ class UrllibTransport(Transport):
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 return Response(resp.status, resp.read(), _kept_headers(dict(resp.headers)))
         except urllib.error.HTTPError as exc:
-            return Response(exc.code, exc.read() or b"", _kept_headers(dict(exc.headers or {})))
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            try:
+                error_body = exc.read() or b""
+            except (http.client.HTTPException, OSError):  # the status is what matters
+                error_body = b""
+            return Response(exc.code, error_body, _kept_headers(dict(exc.headers or {})))
+        except (http.client.HTTPException, OSError) as exc:  # URLError and timeouts are OSErrors; a cut-off body is not
             hint = ""
             if isinstance(getattr(exc, "reason", exc), ssl.SSLCertVerificationError):
                 hint = (" (Python could not verify the HTTPS certificate. On macOS python.org builds, run "
