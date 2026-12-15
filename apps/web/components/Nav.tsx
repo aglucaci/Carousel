@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { SignedInAs } from "./Session";
 
 const LINKS = [
   { href: "/", label: "For You" },
@@ -43,6 +44,7 @@ export function Nav() {
             </Link>
           ))}
         </nav>
+        <SignedInAs />
         {health && health !== "ok" && (
           <span role="status" className="ml-auto rounded-md bg-warn-soft px-2 py-1 text-xs text-warn">
             {health === "down" ? "API unreachable" : "API degraded (database or queue)"}

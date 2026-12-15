@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { Button, Card, Empty, ErrorNote, Loading, PageHeader } from "@/components/ui";
+import { useMe } from "@/components/Session";
 import { client, useApi, type TransferItem, type TransferLabel } from "@/lib/api";
 
 const LABELS: { value: TransferLabel; label: string; help: string }[] = [
@@ -120,7 +121,9 @@ function Queue({ annotator, radarId }: { annotator: string; radarId?: string }) 
 
 function Transfers() {
   const radarId = useSearchParams().get("radar") ?? undefined;
-  const [annotator, setAnnotator] = useState("");
+  const me = useMe();
+  const [named, setAnnotator] = useState("");
+  const annotator = me?.multi_user ? me.user_id : named; // with users, people judge as themselves
   const [draft, setDraft] = useState("");
   useEffect(() => {
     const saved = window.localStorage.getItem(NAME_KEY) ?? "";
@@ -142,18 +145,22 @@ function Transfers() {
         subtitle="Each is a hypothesis: a method from your radar, used in a distant field. Say whether it is worth anything to the question."
       />
       <form onSubmit={start} className="mb-4 flex flex-wrap items-end gap-2 text-sm">
-        <label>
-          <span className="block text-muted">Your name or initials (use the same each time)</span>
-          <input
-            required
-            maxLength={64}
-            pattern="[\p{L}\p{N}_ .'\-]+"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            className="mt-1 rounded-md border border-border bg-surface px-3 py-1.5"
-          />
-        </label>
-        <Button type="submit">{annotator ? "Change" : "Start"}</Button>
+        {!me?.multi_user && (
+          <>
+            <label>
+              <span className="block text-muted">Your name or initials (use the same each time)</span>
+              <input
+                required
+                maxLength={64}
+                pattern="[\p{L}\p{N}_ .'\-]+"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                className="mt-1 rounded-md border border-border bg-surface px-3 py-1.5"
+              />
+            </label>
+            <Button type="submit">{annotator ? "Change" : "Start"}</Button>
+          </>
+        )}
         {annotator && (
           <a
             className="ml-auto text-accent hover:underline"

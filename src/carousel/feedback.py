@@ -100,6 +100,24 @@ class Feedback:
 
     by_paper: Dict[str, Tuple[str, ...]]          # paper_id -> actions
     unresolved: Tuple[str, ...] = ()
+    given_by: Optional[Dict[Tuple[str, str], Tuple[str, ...]]] = None  # (paper_id, action) -> members; None: one person's
+
+    def givers(self, pid: str, actions: Iterable[str]) -> List[str]:
+        """The members who gave any of ``actions`` on the paper."""
+        return sorted({n for a in actions for n in (self.given_by or {}).get((pid, a), ())})
+
+    def weight(self, pid: str, actions: Iterable[str]) -> int:
+        """How often the paper counts in the profile: once per member who gave such feedback (once for one person's)."""
+        return max(1, len(self.givers(pid, actions)))
+
+    def counts(self) -> Dict[str, Dict[str, int]]:
+        """{member: {"positive": papers, "negative": papers}} of the feedback that moves the profile."""
+        out: Dict[str, Dict[str, int]] = {}
+        for pid in self.by_paper:
+            for side, actions in (("positive", POSITIVE), ("negative", NEGATIVE)):
+                for n in self.givers(pid, actions):
+                    out.setdefault(n, {"positive": 0, "negative": 0})[side] += 1
+        return dict(sorted(out.items()))
 
     @property
     def excluded(self) -> Dict[str, str]:
@@ -142,8 +160,13 @@ def _resolve_ref(store: "PaperStore", ref: str) -> Optional[str]:
     return paper.paper_id if paper else None
 
 
-def resolve(store: "PaperStore", data: Dict[str, List[str]], source: str = "feedback file") -> Tuple[Feedback, Dict[Tuple[str, str], str]]:
-    """Resolve refs to current paper IDs. Returns the Feedback and the {(paper_id, action): ref} state to store."""
+def resolve(store: "PaperStore", data: Dict[str, List[str]], source: str = "feedback file",
+            given_by: Optional[Dict[str, Dict[str, List[str]]]] = None) -> Tuple[Feedback, Dict[Tuple[str, str], str]]:
+    """Resolve refs to current paper IDs. Returns the Feedback and the {(paper_id, action): ref} state to store.
+
+    ``given_by`` ({action: {ref: [names]}}) says which members of a shared radar gave each; members may disagree.
+    """
+    who: Dict[Tuple[str, str], List[str]] = {}
     by_paper: Dict[str, List[str]] = {}
     state: Dict[Tuple[str, str], str] = {}
     unresolved: List[str] = []
@@ -153,11 +176,13 @@ def resolve(store: "PaperStore", data: Dict[str, List[str]], source: str = "feed
             if pid is None:
                 unresolved.append(f"{action}:{ref}")
                 continue
+            who.setdefault((pid, action), []).extend((given_by or {}).get(action, {}).get(ref, []))
             by_paper.setdefault(pid, [])
             if action not in by_paper[pid]:
                 by_paper[pid].append(action)
             state.setdefault((pid, action), ref)
     clash = sorted(pid for pid, acts in by_paper.items() if "relevant" in acts and "irrelevant" in acts)
-    if clash:
+    if clash and given_by is None:
         raise FeedbackError(f"{source}: marked both relevant and irrelevant: {', '.join(clash)}")
-    return Feedback({k: tuple(v) for k, v in sorted(by_paper.items())}, tuple(unresolved)), state
+    return Feedback({k: tuple(v) for k, v in sorted(by_paper.items())}, tuple(unresolved),
+                    {k: tuple(v) for k, v in who.items()} if given_by is not None else None), state

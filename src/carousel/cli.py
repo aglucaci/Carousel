@@ -843,6 +843,44 @@ def cmd_db(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_users(args: argparse.Namespace) -> int:
+    try:
+        from sqlalchemy.orm import Session
+
+        from carousel.api import access
+        from carousel.database import postgres
+    except ImportError as exc:
+        print(f'FAIL users need the server extra: pip install "carousel-research[server]" ({exc})', file=sys.stderr)
+        return 1
+    try:
+        engine = postgres.engine(args.url)
+        with Session(engine) as s:
+            if args.action == "list":
+                for u in access.list_users(s):
+                    print(f"{u['user_id']:<20} {u['name'] or '':<24} {u['tokens']} token(s)  {', '.join(u['radars'])}")
+            elif args.action == "grant":
+                access.set_member(s, args.radar, args.user, args.role)
+                print(f"{args.user} is now {args.role} of {args.radar}")
+            elif args.action == "revoke":
+                print(f"revoked {access.revoke_tokens(s, args.user)} token(s) of {args.user}")
+            else:
+                first = not access.multi_user(s)
+                token = access.add_user(s, args.user, args.name) if args.action == "add" else access.issue_token(s, args.user)
+                print(f"token for {args.user} (shown only now; it works like a password):\n{token}")
+                if first:
+                    print("This server now has users: every request needs a user's token, CAROUSEL_API_TOKEN is no longer used, "
+                          "and radars are private to their members. Existing radars belong to the user 'local' "
+                          "(`carousel users token local`, or `carousel users grant RADAR USER --role owner`).", file=sys.stderr)
+            orphans = access.memberless(s)
+            s.commit()
+        if orphans and args.action in ("add", "list"):
+            print(f"no one can see: {', '.join(orphans)} (carousel users grant RADAR USER --role owner)", file=sys.stderr)
+    except (ValueError, LookupError) as exc:
+        print(f"FAIL {'not found: ' if isinstance(exc, LookupError) else ''}{exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_api(args: argparse.Namespace) -> int:
     try:
         from carousel.api.app import openapi_document
@@ -868,7 +906,8 @@ def cmd_api(args: argparse.Namespace) -> int:
         print(f"FAIL {exc}", file=sys.stderr)
         return 1
     if not app.state.settings.api_token and args.host not in ("127.0.0.1", "localhost", "::1"):
-        print("warning: CAROUSEL_API_TOKEN is not set, so anyone who can reach this server can write to it",
+        print("warning: CAROUSEL_API_TOKEN is not set: unless it has users (carousel users add), anyone who can reach this "
+              "server can write to it",
               file=sys.stderr)
     uvicorn.run(app, host=args.host, port=args.port, log_level="info")
     return 0
@@ -1125,6 +1164,23 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("--url")
     db.set_defaults(func=cmd_db)
 
+    us = sub.add_parser("users", help="Users of a shared server: add, issue and revoke tokens, put someone on a radar")
+    uss = us.add_subparsers(dest="action", required=True, metavar="ACTION")
+    for name, text_ in (("add", "Add (or rename) a user and print a token; the first one makes the server multi-user"),
+                        ("token", "Print another token for a user (for example for 'local', who owns the existing radars)"),
+                        ("revoke", "Revoke all of a user's tokens"), ("list", "Users, their active tokens, and their radars"),
+                        ("grant", "Give a user a role on a radar, without being its owner")):
+        up = uss.add_parser(name, help=text_)
+        if name == "grant":
+            up.add_argument("radar", metavar="RADAR_ID")
+        if name != "list":
+            up.add_argument("user", metavar="USER_ID")
+        if name == "add":
+            up.add_argument("--name", help="The name other members see (default: the ID)")
+        if name == "grant":
+            up.add_argument("--role", choices=("viewer", "editor", "owner"), default="viewer")
+        up.add_argument("--url", help="Postgres URL (default: CAROUSEL_DATABASE_URL)")
+        up.set_defaults(func=cmd_users)
     api = sub.add_parser("api", help="REST API v1 (Phase 1B); needs the [server] extra")
     apis = api.add_subparsers(dest="action", required=True, metavar="ACTION")
     sv = apis.add_parser("serve", help="Run the API (uvicorn); configure with CAROUSEL_* environment variables")

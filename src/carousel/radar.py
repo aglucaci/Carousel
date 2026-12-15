@@ -350,8 +350,12 @@ class Radar:
         top_n: int = 25,
         max_results: int = 200,
         mode: Optional[str] = None,
+        feedback_given_by: Optional[Dict[str, Dict[str, List[str]]]] = None,
     ) -> ScanResults:
-        """Query every source, update the store, rank, and save the run."""
+        """Query every source, update the store, rank, and save the run.
+
+        ``feedback_given_by`` ({action: {paper: [names]}}) makes it a shared radar's scan: each member's feedback counts.
+        """
         started = observed_at or dt.datetime.now(dt.timezone.utc)
         if started.tzinfo is None:
             raise ValueError("observed_at must be timezone-aware")
@@ -422,7 +426,8 @@ class Radar:
 
             # ---- feedback ----
             fb_data = fb.load(self.feedback_path) if self.feedback_path else {a: [] for a in fb.ACTIONS}
-            feedback, state = fb.resolve(st, fb_data, source=str(self.feedback_path or "feedback"))
+            feedback, state = fb.resolve(st, fb_data, source=str(self.feedback_path or "feedback"),
+                                         given_by=feedback_given_by)
             st.sync_feedback(self.radar_id, state, started)
             if feedback.unresolved:
                 notes.append(f"{len(feedback.unresolved)} feedback reference(s) not in the store yet: "

@@ -38,7 +38,13 @@ export type RunSummary = {
   explanation_version?: string | null;
   /** What the radar's feedback changed, against the same run ranked without it; null without feedback. */
   feedback_effect?: FeedbackEffect | null;
-  profile?: { feedback_positive?: number; feedback_negative?: number; shift?: number | null } | null;
+  profile?: {
+    feedback_positive?: number;
+    feedback_negative?: number;
+    /** On a shared radar: how many papers each member's feedback covers. */
+    feedback_members?: Record<string, { positive: number; negative: number }>;
+    shift?: number | null;
+  } | null;
 };
 
 export type FeedbackEffect = {
@@ -85,6 +91,10 @@ export type DigestDelivery = {
   characters?: number | null;
 };
 
+export type Role = "viewer" | "editor" | "owner";
+export type Me = { user_id: string; name: string; multi_user: boolean };
+export type Member = { user_id: string; name: string; role: Role; added_at: string };
+
 export type Radar = {
   radar_id: string;
   title: string;
@@ -98,6 +108,9 @@ export type Radar = {
   n_runs: number;
   latest_run?: RunSummary | null;
   digest_emails?: string[];
+  /** Yours; viewers can read but not change anything. */
+  role?: Role | null;
+  members?: number;
 };
 
 export type PaperSummary = {
@@ -124,6 +137,8 @@ export type RankedItem = {
   dismissed: boolean;
   saved: boolean;
   feedback: string[];
+  /** The other members' feedback, by name. */
+  members_feedback?: { name: string; action: string }[];
   /** Relative to the radar's earlier runs; null on its first run. */
   arrival?: Arrival | null;
   /** One-line summary of the stored explanation; null for runs recorded before versioning. */
@@ -371,7 +386,7 @@ export type Job = {
 
 export type ScanOptions = { top_n?: number; max_results?: number; as_of?: string; mode?: string };
 
-export type LibraryItem = { radar_id: string; radar_title?: string | null; paper_id: string; saved_at: string; paper: PaperSummary };
+export type LibraryItem = { radar_id: string; radar_title?: string | null; paper_id: string; saved_at: string; saved_by?: string[]; mine?: boolean; paper: PaperSummary };
 
 export type ZoteroStatus = { configured: boolean; library?: string | null; collection?: string | null; reason?: string | null };
 export type ZoteroPush = {
@@ -407,8 +422,17 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
   });
   const text = await res.text();
   const body = text ? JSON.parse(text) : null;
+  if (res.status === 401 && path !== "/me") window.dispatchEvent(new Event(SIGNED_OUT));
   if (!res.ok) throw new ApiError(res.status, detail(body, res.status));
   return body as T;
+}
+
+/** Sent when the API says the user's token is missing or no longer valid. */
+export const SIGNED_OUT = "carousel:signed-out";
+
+async function session(method: "POST" | "DELETE", body?: unknown): Promise<void> {
+  const res = await fetch("/session", { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (!res.ok) throw new ApiError(res.status, detail(await res.json().catch(() => null), res.status));
 }
 
 export type ExploreNode = {
@@ -462,6 +486,14 @@ export type TransferItem = {
 };
 
 export const client = {
+  me: () => api<Me>("/me"),
+  signIn: (token: string) => session("POST", { token }),
+  signOut: () => session("DELETE"),
+  members: (id: string) => api<Member[]>(`/radars/${encodeURIComponent(id)}/members`),
+  setMember: (id: string, user: string, role: Role) =>
+    api<Member[]>(`/radars/${encodeURIComponent(id)}/members/${encodeURIComponent(user)}`, { method: "PUT", body: { role } }),
+  removeMember: (id: string, user: string) =>
+    api<Member[]>(`/radars/${encodeURIComponent(id)}/members/${encodeURIComponent(user)}`, { method: "DELETE" }),
   radars: () => api<Radar[]>("/radars"),
   radar: (id: string) => api<Radar>(`/radars/${encodeURIComponent(id)}`),
   propose: (input: ProposalInput) => api<Proposal>("/radars/proposal", { method: "POST", body: input }),

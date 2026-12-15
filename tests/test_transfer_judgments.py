@@ -112,7 +112,7 @@ class OfferedTests(unittest.TestCase):
             rows = load([Path(d) / "t-A-B.csv", Path(d) / "t-C.csv"])
             self.assertEqual({h["paper_id"] for h in rows}, set(ids["transfers"]))
             self.assertEqual(sorted(o["position"] for h in rows for o in h["offers"]), [1, 2])
-            self.assertEqual({(h["ranking_version"], h["transfer_version"]) for h in rows}, {("0.3.0", "transfer-1")})
+            self.assertEqual({(h["ranking_version"], h["transfer_version"]) for h in rows}, {("0.4.0", "transfer-1")})
             self.assertTrue(all(h["shared_version"] for h in rows))
             # A sheet that may hold judgments is never overwritten.
             self.assertEqual(run_cli("eval", "transfer-sheet", "--store", db, "--annotator", "C", "--out", Path(d) / "t")[0], 1)
@@ -143,7 +143,7 @@ class JudgmentApiTests(ApiTestCase):
             r = self.post("/transfers/judgments", {"key": key, "annotator": who, "judgment": label, "note": " why "})
             self.assertEqual(r.status_code, 201, r.text)
         j = r.json()
-        self.assertEqual((j["ranking_version"], j["transfer_version"], j["note"]), ("0.3.0", "transfer-1", "why"))
+        self.assertEqual((j["ranking_version"], j["transfer_version"], j["note"]), ("0.4.0", "transfer-1", "why"))
         self.assertTrue(j["shared_version"])
         ben = self.get("/transfers/queue", annotator="ben").json()
         self.assertEqual((ben["judged"], {x["key"]: x["judgment"] for x in ben["items"]}), (1, {one: "useful", two: None}))

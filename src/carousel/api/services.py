@@ -9,37 +9,37 @@ from __future__ import annotations
 import datetime as dt
 import os
 import re
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from carousel.api import access
+from carousel.api.access import LOCAL_USER, NotFound, ensure_user
 from carousel.core.config import RadarConfig
 from carousel.database import models as m
 from carousel.feedback import ACTIONS
 from carousel.workers import schedule as sched
 
 
-class NotFound(LookupError):
-    pass
-
-
 # -------------------------
 # Radars
 # -------------------------
 
-def upsert_radar(s: Session, cfg: RadarConfig, *, owner_id: Optional[str] = None,
+def upsert_radar(s: Session, cfg: RadarConfig, *, owner_id: str = LOCAL_USER,
                  schedule: Optional[str] = None) -> Tuple[Dict[str, Any], bool]:
     """Create a radar, or add a new version if its config changed. Returns (radar, created).
 
     Going back to a config the radar had before makes that version current again.
 
+    ``owner_id`` owns a new radar (and one nobody is a member of yet); the caller checks who may change an existing one.
     ``schedule`` ('daily' | 'weekly') is set when given; ``None`` leaves an existing radar's schedule alone.
     """
     sched.validate(schedule)
     rid = cfg.radar_id or "radar"
     radar = s.get(m.Radar, rid)
     created = radar is None
+    ensure_user(s, owner_id)
     if radar is None:
         radar = m.Radar(id=rid, title=cfg.radar_name, description=cfg.description, owner_id=owner_id, schedule=schedule)
         s.add(radar)
@@ -49,6 +49,8 @@ def upsert_radar(s: Session, cfg: RadarConfig, *, owner_id: Optional[str] = None
             radar.schedule = schedule
         radar.updated_at = func.now()
     s.flush()
+    if not access.members(s, rid):
+        access.set_member(s, rid, owner_id, "owner")
     h = cfg.config_hash()
     version = s.scalars(select(m.RadarVersion).where(m.RadarVersion.radar_id == rid, m.RadarVersion.config_hash == h)).first()
     if version is None:
@@ -206,6 +208,7 @@ def radar_detail(s: Session, radar_id: str) -> Dict[str, Any]:
         "next_scan_at": sched.next_scan_at(radar.schedule, radar.state, latest.executed_at if latest else None,
                                            dt.datetime.now(dt.timezone.utc)),
         "digest_emails": list(radar.digest_emails or []),
+        "members": int(s.scalar(select(func.count()).select_from(m.RadarMember).where(m.RadarMember.radar_id == radar_id)) or 0),
     }
 
 
@@ -231,8 +234,9 @@ def update_radar(s: Session, radar_id: str, changes: Dict[str, Any]) -> Dict[str
     return radar_detail(s, radar_id)
 
 
-def list_radars(s: Session) -> List[Dict[str, Any]]:
-    return [radar_detail(s, rid) for rid in s.scalars(select(m.Radar.id).order_by(m.Radar.id))]
+def list_radars(s: Session, only: Optional[Set[str]] = None) -> List[Dict[str, Any]]:
+    """Every radar, or those in ``only`` (what the caller may see)."""
+    return [radar_detail(s, rid) for rid in s.scalars(select(m.Radar.id).order_by(m.Radar.id)) if only is None or rid in only]
 
 
 # -------------------------
@@ -316,12 +320,17 @@ def arrivals(s: Session, run: m.RecommendationRun) -> Tuple[Optional[str], Dict[
     return previous.id, out
 
 
-def ranked_papers(s: Session, radar_id: str, run_id: Optional[str] = None) -> Dict[str, Any]:
+def ranked_papers(s: Session, radar_id: str, run_id: Optional[str] = None, user_id: str = LOCAL_USER) -> Dict[str, Any]:
+    """A run's papers with ``user_id``'s own feedback on each, and the other members' with their names."""
     run = _run(s, radar_id, run_id)
     previous_run_id, arrival = arrivals(s, run)
     items = s.scalars(select(m.RecommendationItem).where(m.RecommendationItem.run_id == run.id)
                       .order_by(m.RecommendationItem.rank)).all()
-    state = current_feedback(s, radar_id)
+    state = current_feedback(s, radar_id, user_id)
+    others: Dict[str, List[Dict[str, str]]] = {}
+    for action, papers in feedback_given_by(s, radar_id, without=user_id).items():
+        for pid, names in papers.items():
+            others.setdefault(pid, []).extend({"name": n, "action": action} for n in names)
     current = _resolve_merged(s, {it.paper_id for it in items})  # feedback is kept under the surviving paper
     active: Dict[str, List[str]] = {}
     for action in ACTIONS:
@@ -333,6 +342,7 @@ def ranked_papers(s: Session, radar_id: str, run_id: Optional[str] = None) -> Di
             "rank": it.rank, "paper_id": it.paper_id, "score": it.score, "features": it.features, "flags": it.flags,
             "paper": (it.explanation or {}).get("paper") or {}, "dismissed": "dismiss" in active.get(current[it.paper_id], []),
             "saved": "save" in active.get(current[it.paper_id], []), "feedback": active.get(current[it.paper_id], []),
+            "members_feedback": others.get(current[it.paper_id], []),
             "arrival": arrival.get(it.paper_id),
             "why": ((it.explanation or {}).get("explanation") or {}).get("summary"),
         } for it in items],
@@ -482,12 +492,15 @@ def _annotations(s: Session, paper_id: str) -> List[Dict[str, Any]]:
     return sorted(merged.values(), key=lambda a: (-a["mentions"], a["type"], a["name"].lower()))[:ANNOTATIONS_SHOWN]
 
 
-def explanation(s: Session, paper_id: str, radar_id: Optional[str] = None, run_id: Optional[str] = None) -> Dict[str, Any]:
+def explanation(s: Session, paper_id: str, radar_id: Optional[str] = None, run_id: Optional[str] = None,
+                only: Optional[Set[str]] = None) -> Dict[str, Any]:
     """Why a paper was recommended, from the stored run only (latest run that ranked it, unless run_id is given)."""
     p = resolve_paper(s, paper_id)
     ids = {paper_id, p.id} | set(s.scalars(select(m.Paper.id).where(m.Paper.merged_into == p.id)))
     q = (select(m.RecommendationItem, m.RecommendationRun).join(m.RecommendationRun)
          .where(m.RecommendationItem.paper_id.in_(ids)).order_by(m.RecommendationRun.executed_at.desc()))
+    if only is not None:
+        q = q.where(m.RecommendationRun.radar_id.in_(only))
     if radar_id:
         q = q.where(m.RecommendationRun.radar_id == radar_id)
     if run_id:
@@ -522,15 +535,6 @@ def search_papers(s: Session, q: str, limit: int = 20) -> List[Dict[str, Any]]:
 # Feedback
 # -------------------------
 
-LOCAL_USER = "local"
-
-
-def ensure_user(s: Session, user_id: str) -> None:
-    if s.get(m.User, user_id) is None:
-        s.add(m.User(id=user_id))
-        s.flush()
-
-
 def record_feedback(s: Session, *, radar_id: str, paper_id: str, action: str, remove: bool = False,
                     user_id: str = LOCAL_USER, at: Optional[dt.datetime] = None) -> Dict[str, Any]:
     if action not in ACTIONS:
@@ -545,35 +549,65 @@ def record_feedback(s: Session, *, radar_id: str, paper_id: str, action: str, re
     s.add(row)
     s.flush()
     return {"id": row.id, "radar_id": radar_id, "paper_id": p.id, "action": action, "change": row.change, "at": row.at,
-            "state": current_feedback(s, radar_id)}
+            "state": current_feedback(s, radar_id, user_id)}
 
 
-def _feedback_state(s: Session, radar_id: Optional[str] = None) -> Dict[Tuple[str, str, str], dt.datetime]:
-    """{(radar_id, paper_id, action): when it was turned on} for every action currently on.
+def _feedback_state(s: Session, radar_id: Optional[str] = None) -> Dict[Tuple[str, str, str, Optional[str]], dt.datetime]:
+    """{(radar_id, paper_id, action, user_id): when it was turned on} for every action currently on.
 
-    Replays the append-only events in order, so the last change wins. Events on a paper that has since been
-    merged count for the paper it merged into, so undoing works whichever ID the feedback was given under.
-    When a merge moves feedback, a scan logs "removed" (old ID) and "added" (new ID) at the same instant;
-    the feedback still stands, so removals are replayed first within an instant.
+    Replays the append-only events in order, so a user's last change wins. Events on a paper that has since been
+    merged count for the paper it merged into, so undoing works whichever ID the feedback was given under. When a
+    merge moves feedback, a scan logs "removed" (old ID) and "added" (new ID) at the same instant; the feedback still
+    stands, so removals are replayed first within an instant.
+
+    ``user_id`` None is feedback from a radar's file. Scans also log the app's own feedback that way, so once anyone
+    has given or undone an action on a paper in the app, the app's events alone decide it. Feedback from people who
+    are no longer members doesn't count.
     """
     q = (select(m.UserFeedback.radar_id, m.UserFeedback.paper_id, m.UserFeedback.action, m.UserFeedback.change,
-                m.UserFeedback.at).where(m.UserFeedback.radar_id.isnot(None))
+                m.UserFeedback.at, m.UserFeedback.user_id).where(m.UserFeedback.radar_id.isnot(None))
          .order_by(m.UserFeedback.at, (m.UserFeedback.change == "added"), m.UserFeedback.id))
+    members: Dict[str, Set[str]] = {}
+    mq = select(m.RadarMember.radar_id, m.RadarMember.user_id)
     if radar_id is not None:
-        q = q.where(m.UserFeedback.radar_id == radar_id)
-    state: Dict[Tuple[str, str, str], Optional[dt.datetime]] = {}
+        q, mq = q.where(m.UserFeedback.radar_id == radar_id), mq.where(m.RadarMember.radar_id == radar_id)
+    for rid, uid in s.execute(mq):
+        members.setdefault(rid, set()).add(uid)
+    state: Dict[Tuple[str, str, str, Optional[str]], Optional[dt.datetime]] = {}
+    in_app: Set[Tuple[str, str, str]] = set()
     events = s.execute(q).all()
     current = _resolve_merged(s, {e.paper_id for e in events})
-    for rid, pid, action, change, at in events:
-        state[(rid, current[pid], action)] = at if change == "added" else None
-    return {k: v for k, v in state.items() if v is not None}
+    for rid, pid, action, change, at, uid in events:
+        key = (rid, current[pid], action)
+        if uid is None and key in in_app:
+            continue
+        if uid is not None:
+            in_app.add(key)
+            state.pop((*key, None), None)
+        state[(*key, uid)] = at if change == "added" else None
+    return {k: v for k, v in state.items()
+            if v is not None and (k[3] is None or k[0] not in members or k[3] in members[k[0]])}
 
 
-def current_feedback(s: Session, radar_id: str) -> Dict[str, List[str]]:
-    """{action: [paper_id]}: the radar's feedback as it stands now, by current paper ID (merges followed)."""
-    out: Dict[str, List[str]] = {a: [] for a in ACTIONS}
-    for (_, pid, action) in sorted(_feedback_state(s, radar_id)):
-        out[action].append(pid)
+def current_feedback(s: Session, radar_id: str, user_id: Optional[str] = None) -> Dict[str, List[str]]:
+    """{action: [paper_id]}: the radar's feedback as it stands now, by current paper ID (merges followed).
+
+    Everyone's together, or only ``user_id``'s own (with the feedback file's, which belongs to no one).
+    """
+    out: Dict[str, Set[str]] = {a: set() for a in ACTIONS}
+    for (_, pid, action, uid) in _feedback_state(s, radar_id):
+        if user_id is None or uid in (None, user_id):
+            out[action].add(pid)
+    return {a: sorted(v) for a, v in out.items()}
+
+
+def feedback_given_by(s: Session, radar_id: str, without: Optional[str] = None) -> Dict[str, Dict[str, List[str]]]:
+    """{action: {paper_id: [names]}}: who gave the radar's current feedback (file feedback has no name)."""
+    state = [k for k in sorted(_feedback_state(s, radar_id), key=lambda k: (k[1], k[2], k[3] or "")) if k[3] and k[3] != without]
+    names = access.labels(s, {k[3] for k in state if k[3]})
+    out: Dict[str, Dict[str, List[str]]] = {}
+    for _, pid, action, uid in state:
+        out.setdefault(action, {}).setdefault(pid, []).append(names[uid])  # type: ignore[index]
     return out
 
 
@@ -594,15 +628,24 @@ def paper_briefs(s: Session, paper_ids: List[str]) -> Dict[str, Dict[str, Any]]:
     return out
 
 
-def library(s: Session, radar_id: Optional[str] = None) -> List[Dict[str, Any]]:
-    """Saved papers, most recently saved first. Merged papers are shown under the paper they merged into."""
+def library(s: Session, radar_id: Optional[str] = None, only: Optional[Set[str]] = None,
+            user_id: str = LOCAL_USER) -> List[Dict[str, Any]]:
+    """Papers saved by any member of the radars (in ``only``, when given), most recently saved first, with who saved them.
+
+    Merged papers are shown under the paper they merged into.
+    """
     if radar_id is not None and s.get(m.Radar, radar_id) is None:
         raise NotFound(f"radar {radar_id!r}")
-    saved = [(rid, pid, at) for (rid, pid, action), at in _feedback_state(s, radar_id).items() if action == "save"]
-    briefs = paper_briefs(s, sorted({pid for _, pid, _ in saved}))
+    saved: Dict[Tuple[str, str], Dict[Optional[str], dt.datetime]] = {}
+    for (rid, pid, action, uid), at in _feedback_state(s, radar_id).items():
+        if action == "save" and (only is None or rid in only):
+            saved.setdefault((rid, pid), {})[uid] = at
+    briefs = paper_briefs(s, sorted({pid for _, pid in saved}))
     titles = dict(s.execute(select(m.Radar.id, m.Radar.title)).all())
-    rows = [{"radar_id": rid, "radar_title": titles.get(rid), "paper_id": pid, "saved_at": at,
-             "paper": briefs.get(pid, {})} for rid, pid, at in saved]
+    names = access.labels(s, {u for by in saved.values() for u in by if u})
+    rows = [{"radar_id": rid, "radar_title": titles.get(rid), "paper_id": pid, "saved_at": max(by.values()),
+             "saved_by": sorted(names[u] for u in by if u), "mine": None in by or user_id in by,
+             "paper": briefs.get(pid, {})} for (rid, pid), by in saved.items()]
     return sorted(rows, key=lambda r: (r["saved_at"], r["radar_id"], r["paper_id"]), reverse=True)
 
 
@@ -629,8 +672,8 @@ def citations(s: Session, paper_ids: List[str]) -> List[Any]:
         is_retracted=p.is_retracted) for pid in order if (p := rows.get(pid)) is not None]
 
 
-def library_citations(s: Session, radar_id: Optional[str] = None) -> List[Any]:
-    return citations(s, [x["paper_id"] for x in library(s, radar_id)])
+def library_citations(s: Session, radar_id: Optional[str] = None, only: Optional[Set[str]] = None) -> List[Any]:
+    return citations(s, [x["paper_id"] for x in library(s, radar_id, only)])
 
 
 def run_citations(s: Session, run_id: str) -> List[Any]:
@@ -656,7 +699,7 @@ def add_zotero_seeds(s: Session, radar_id: str, client: Any, collection: Optiona
 # Method Transfer judgments (plan task 36)
 # -------------------------
 
-def transfer_hypotheses(s: Session, radar_id: Optional[str] = None) -> List[Dict[str, Any]]:
+def transfer_hypotheses(s: Session, radar_id: Optional[str] = None, only: Optional[Set[str]] = None) -> List[Dict[str, Any]]:
     """Every Method Transfer the stored runs offered, newest run first, with each annotator's latest judgment."""
     from carousel.evaluation.transfer import hypotheses
     from carousel.ranking.transfer import HYPOTHESIS_FLAG
@@ -668,6 +711,8 @@ def transfer_hypotheses(s: Session, radar_id: Optional[str] = None) -> List[Dict
     if radar_id is not None:
         _radar(s, radar_id)
         q, jq = q.where(m.RecommendationRun.radar_id == radar_id), jq.where(m.TransferJudgment.radar_id == radar_id)
+    if only is not None:
+        q, jq = q.where(m.RecommendationRun.radar_id.in_(only)), jq.where(m.TransferJudgment.radar_id.in_(only))
     runs: Dict[str, Dict[str, Any]] = {}
     for run, it in s.execute(q.order_by(m.RecommendationRun.executed_at.desc(), m.RecommendationRun.id, m.RecommendationItem.rank)):
         runs.setdefault(run.id, {"run_id": run.id, "radar_id": run.radar_id, "ranking_version": run.ranking_version,
@@ -682,11 +727,11 @@ def transfer_hypotheses(s: Session, radar_id: Optional[str] = None) -> List[Dict
     return out
 
 
-def transfer_queue(s: Session, annotator: str, radar_id: Optional[str] = None) -> Dict[str, Any]:
+def transfer_queue(s: Session, annotator: str, radar_id: Optional[str] = None, only: Optional[Set[str]] = None) -> Dict[str, Any]:
     """What ``annotator`` can judge, in an order of their own, with only their own judgments (nobody else's)."""
     from carousel.evaluation.transfer import in_order_for
 
-    rows = in_order_for(annotator, transfer_hypotheses(s, radar_id))
+    rows = in_order_for(annotator, transfer_hypotheses(s, radar_id, only))
     items = [{**{k: h[k] for k in ("key", "radar_id", "paper_id", "title", "doi", "url", "method", "field", "question",
                                    "quote", "section")},
               **{k: (h["judgments"].get(annotator) or {}).get(k) for k in ("judgment", "note", "judged_at")}} for h in rows]
@@ -694,8 +739,8 @@ def transfer_queue(s: Session, annotator: str, radar_id: Optional[str] = None) -
 
 
 def judge_transfer(s: Session, *, key: str, annotator: str, judgment: str, note: Optional[str] = None,
-                   at: Optional[dt.datetime] = None) -> Dict[str, Any]:
-    h = next((x for x in transfer_hypotheses(s) if x["key"] == key), None)
+                   at: Optional[dt.datetime] = None, only: Optional[Set[str]] = None) -> Dict[str, Any]:
+    h = next((x for x in transfer_hypotheses(s, None, only) if x["key"] == key), None)
     if h is None:
         raise NotFound(f"method transfer {key!r}")
     row = m.TransferJudgment(

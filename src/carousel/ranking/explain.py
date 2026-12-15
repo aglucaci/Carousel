@@ -28,13 +28,17 @@ Version history:
     finding, with the method, the paper's field on the shared topic map, how
     far that is from the radar's field, and the grounded quote naming the
     method; the summary leads with it.
+``4``
+    On a shared radar (ranking 0.4.0), feedback is the members', not "yours":
+    who gave it, how much each member's counts, and who gave the feedback on
+    the nearest paper.
 """
 
 from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Optional
 
-EXPLANATION_VERSION = "3"
+EXPLANATION_VERSION = "4"
 
 VERIFYING_SOURCES = frozenset({"crossref"})
 """Sources that check what the searches found but never search, so never "found" a paper."""
@@ -43,6 +47,7 @@ FEEDBACK_NOTICEABLE = 0.01
 """A relevance change smaller than this is not reported as feedback's doing."""
 
 _ACTION_WORDS = {"save": "you saved", "relevant": "you marked relevant", "irrelevant": "you marked not relevant"}
+_MEMBER_WORDS = {"save": "saved", "relevant": "marked relevant", "irrelevant": "marked not relevant"}
 _SOURCE_NAMES = {"pubmed": "PubMed", "openalex": "OpenAlex", "europepmc": "Europe PMC", "crossref": "Crossref", "arxiv": "arXiv"}
 _FLAG_TEXT = {
     "retracted": "A source marks it as retracted.",
@@ -110,21 +115,29 @@ def explain(item: Mapping[str, Any], weights: Mapping[str, float], inactive: Map
     if fb:
         change = fb.get("relevance_change") or 0.0
         before, now = fb.get("rank_without_feedback"), item.get("rank")
+        whose, without, weights_text = "Your feedback", "your feedback", ""
+        if fb.get("members") is not None:
+            whose, without = "The members' feedback", "the members' feedback"
+            weights_text = " Each member's judgment of a paper counts once: " + "; ".join(
+                f"{n} {c['positive']} saved or relevant, {c['negative']} not relevant" for n, c in fb["members"].items()) + "."
         if abs(change) >= FEEDBACK_NOTICEABLE:
             direction = "raised" if change > 0 else "lowered"
-            text = f"Your feedback {direction} its relevance by {abs(change):.2f}"
+            text = f"{whose} {direction} its relevance by {abs(change):.2f}"
             if before is None:
-                text += " and brought it into this list (it would not be here without your feedback)"
+                text += f" and brought it into this list (it would not be here without {without})"
             elif before != now:
-                text += f" (it would rank #{before} without your feedback)"
+                text += f" (it would rank #{before} without {without})"
             near = fb.get("nearest_positive") if change > 0 else fb.get("nearest_negative")
             if near and near.get("title"):
-                text += (f". It is most like a paper {_ACTION_WORDS.get(near.get('action') or '', 'you gave feedback on')}:"
+                said = _ACTION_WORDS.get(near.get("action") or "", "you gave feedback on")
+                if near.get("by"):
+                    said = f"{_MEMBER_WORDS.get(near.get('action') or '', 'judged')} by {_list(near['by'])}"
+                text += (f". It is most like a paper {said}:"
                          f" “{near['title']}” (similarity {_fmt(near.get('similarity'))})")
-            reasons.append({"kind": "feedback", "text": text + ".", "share": None, "change": round(change, 4)})
-            summary.append(f"{direction} by your feedback")
+            reasons.append({"kind": "feedback", "text": text + "." + weights_text, "share": None, "change": round(change, 4)})
+            summary.append(f"{direction} by {without}")
         else:
-            reasons.append({"kind": "feedback", "text": "Your feedback barely changed its relevance.", "share": None,
+            reasons.append({"kind": "feedback", "text": f"{whose} barely changed its relevance.{weights_text}", "share": None,
                             "change": round(change, 4)})
 
     # ---- novelty ----

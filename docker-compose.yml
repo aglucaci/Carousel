@@ -5,14 +5,14 @@
 # Optional settings go in a .env file next to this one (never commit it):
 #   OPENALEX_API_KEY, NCBI_API_KEY   source API keys (OpenAlex is skipped without one)
 #   CROSSREF_MAILTO                  an email for Crossref's faster "polite" pool (optional; never stored)
-#   CAROUSEL_API_TOKEN               require a bearer token for API writes (the web app adds it)
+#   CAROUSEL_API_TOKEN               require a bearer token for API writes (the web app adds it); unused once there are users
 #   CAROUSEL_EXTRAS                  default server,trends; add semantic for real embeddings (larger image)
 #   POSTGRES_PASSWORD                defaults to "carousel"; ports are bound to localhost only
 #   CAROUSEL_WEB_PORT                defaults to 3000
 #   CAROUSEL_SMTP_HOST, _PORT, _SECURITY, _USER, _PASSWORD, _FROM
 #                                    an SMTP server for digest emails (without one, email deliveries are
 #                                    recorded as failed; Markdown and RSS digests always work)
-#   ZOTERO_API_KEY, ZOTERO_LIBRARY, ZOTERO_COLLECTION
+#   ZOTERO_API_KEY, ZOTERO_LIBRARY, ZOTERO_COLLECTION, ZOTERO_USER (whose library it is, on a server with users)
 #                                    send saved papers to Zotero: a key with write access, users/<ID> or
 #                                    groups/<ID>, and optionally a collection key
 #   CAROUSEL_PUBLIC_URL              the web app's address, for links in digests (default http://localhost:3000)
@@ -81,6 +81,7 @@ services:
       ZOTERO_API_KEY: ${ZOTERO_API_KEY:-}
       ZOTERO_LIBRARY: ${ZOTERO_LIBRARY:-}
       ZOTERO_COLLECTION: ${ZOTERO_COLLECTION:-}
+      ZOTERO_USER: ${ZOTERO_USER:-}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
       interval: 3s

@@ -61,6 +61,32 @@ class RunDetail(RunSummary):
     ranking: Dict[str, Any] = Field(description="Weights, active and inactive signals, window, and ranking statistics")
 
 
+Role = Literal["viewer", "editor", "owner"]
+
+
+class MeOut(_Out):
+    user_id: str
+    name: str
+    multi_user: bool = Field(description="Whether this server has several users (radars are then private to their members)")
+
+
+class MemberIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Role = Field(description="viewer: read; editor: also scan, change, and give feedback; owner: also share")
+
+
+class MemberOut(_Out):
+    user_id: str
+    name: str
+    role: Role
+    added_at: dt.datetime
+
+
+class MemberFeedback(_Out):
+    name: str
+    action: str
+
+
 class RadarOut(_Out):
     radar_id: str
     title: str
@@ -74,6 +100,8 @@ class RadarOut(_Out):
     n_runs: int
     latest_run: Optional[RunSummary] = None
     digest_emails: List[str] = Field([], description="Addresses that get each run's digest by email")
+    members: int = Field(0, description="How many people can see it")
+    role: Optional[Role] = Field(None, description="Yours")
     next_scan_at: Optional[dt.datetime] = Field(
         None, description="When the scheduler will next scan this radar (now, if due); null if manual or paused")
 
@@ -143,7 +171,8 @@ class RankedItem(_Out):
     paper: Dict[str, Any] = Field(description="Title, authors, venue, date, identifiers, URL")
     dismissed: bool = Field(description="Dismissed since this run (feedback applies from the next run)")
     saved: bool = Field(False, description="In the radar's saved list now")
-    feedback: List[str] = Field([], description="Feedback actions currently on for this paper in this radar")
+    feedback: List[str] = Field([], description="Your feedback actions currently on for this paper in this radar")
+    members_feedback: List[MemberFeedback] = Field([], description="The other members' feedback on it")
     arrival: Optional[Literal["newly_published", "newly_observed", "seen_before"]] = Field(
         None, description="Relative to the radar's earlier runs: published since the previous scan, older but "
                           "seen by this radar for the first time, or seen before. Null on a radar's first run")
@@ -258,14 +287,16 @@ class FeedbackOut(_Out):
     action: str
     change: str
     at: dt.datetime
-    state: Dict[str, List[str]] = Field(description="The radar's current feedback, applied on its next scan")
+    state: Dict[str, List[str]] = Field(description="Your current feedback in this radar, applied on its next scan")
 
 
 class LibraryItem(_Out):
     radar_id: str
     radar_title: Optional[str] = None
     paper_id: str
-    saved_at: dt.datetime
+    saved_at: dt.datetime = Field(description="The latest save, when several members saved it")
+    saved_by: List[str] = Field([], description="Names of the members who saved it")
+    mine: bool = Field(True, description="Whether you saved it")
     paper: Dict[str, Any]
 
 
@@ -310,7 +341,8 @@ TransferLabel = Literal["useful", "plausible", "not_a_transfer"]
 class TransferJudgmentIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     key: str = Field(description="The hypothesis, from the review queue")
-    annotator: Annotator = Field(description="Who is judging: a name or initials, the same each time")
+    annotator: Optional[Annotator] = Field(None, description="Who is judging: a name or initials, the same each time. "
+                                                             "With several users, it is always the signed-in user")
     judgment: TransferLabel = Field(description="useful: worth following up for the question; plausible: could apply; "
                                                 "not_a_transfer: doesn't apply, doesn't use the method, or isn't another field")
     note: Optional[str] = Field(None, max_length=2000)

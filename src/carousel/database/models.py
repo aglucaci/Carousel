@@ -75,6 +75,17 @@ class User(Base):
     created_at: Mapped[dt.datetime] = _now()
 
 
+class UserToken(Base):
+    """A user's API token, by SHA-256 only (:mod:`carousel.api.access`). Revoked tokens are kept."""
+
+    __tablename__ = "user_tokens"
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[dt.datetime] = _now()
+    revoked_at: Mapped[Optional[dt.datetime]] = mapped_column(TS)
+
+
 class Radar(Base):
     __tablename__ = "radars"
     id: Mapped[str] = mapped_column(Text, primary_key=True)  # radar_id slug
@@ -90,6 +101,15 @@ class Radar(Base):
         CheckConstraint("state IN ('active', 'paused', 'archived')", name="state"),
         CheckConstraint("schedule IN ('daily', 'weekly')", name="schedule"),
     )
+
+
+class RadarMember(Base):
+    __tablename__ = "radar_members"
+    radar_id: Mapped[str] = mapped_column(ForeignKey("radars.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True)
+    role: Mapped[str] = mapped_column(String(16))
+    added_at: Mapped[dt.datetime] = _now()
+    __table_args__ = (CheckConstraint("role IN ('viewer', 'editor', 'owner')", name="role"),)
 
 
 class RadarVersion(Base):

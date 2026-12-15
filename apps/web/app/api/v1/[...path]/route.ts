@@ -1,20 +1,23 @@
 /**
  * Same-origin proxy to the CAROUSEL API (CAROUSEL_API_URL, default http://127.0.0.1:8000).
  *
- * The browser never sees CAROUSEL_API_TOKEN: it is added here, server side, to
- * writes. Anyone who can reach this web app can therefore write through it, so
- * put the web app behind your own access control when it is not local.
+ * On a server with users, the signed-in user's token (an HttpOnly cookie set by
+ * /session) goes with every request, and the API decides what they may see.
+ *
+ * Without users, CAROUSEL_API_TOKEN is added here, server side, to writes; the
+ * browser never sees it. Anyone who can reach this web app can then write
+ * through it, so put it behind your own access control when it is not local.
  */
 import type { NextRequest } from "next/server";
-
-const API = (process.env.CAROUSEL_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+import { API, SESSION_COOKIE } from "@/lib/session";
 
 async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }): Promise<Response> {
   const { path } = await ctx.params;
   const url = `${API}/api/v1/${path.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
   const headers: Record<string, string> = { accept: "application/json" };
-  const token = process.env.CAROUSEL_API_TOKEN;
-  if (req.method !== "GET" && token) headers.authorization = `Bearer ${token}`;
+  const user = req.cookies.get(SESSION_COOKIE)?.value;
+  const token = user ?? (req.method === "GET" ? undefined : process.env.CAROUSEL_API_TOKEN);
+  if (token) headers.authorization = `Bearer ${token}`;
   let body: string | undefined;
   if (req.method !== "GET") {
     body = await req.text();
@@ -34,4 +37,6 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
 export const GET = forward;
 export const POST = forward;
 export const PATCH = forward;
+export const PUT = forward;
+export const DELETE = forward;
 export const dynamic = "force-dynamic";

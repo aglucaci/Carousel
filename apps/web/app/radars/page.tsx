@@ -34,6 +34,7 @@ export default function RadarsPage() {
                     </Link>
                   </h2>
                   <span className="flex shrink-0 gap-1">
+                    {(r.members ?? 1) > 1 && <Badge title={`You are ${r.role === "viewer" ? "a" : "an"} ${r.role}`}>shared</Badge>}
                     {r.schedule && <Badge tone={r.state === "active" ? "good" : "neutral"}>{r.schedule}</Badge>}
                     {r.state !== "active" && <Badge tone="warn">{r.state}</Badge>}
                   </span>
