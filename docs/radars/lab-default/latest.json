@@ -1,18 +1,18 @@
 {
- "run_id": "run_56d152e0ba05f707",
+ "run_id": "run_3967e10b38aa0e3a",
  "radar_id": "lab-default",
  "radar_name": "Evolution & Surveillance (lab default)",
  "config_hash": "4ade43793af4",
- "as_of": "2026-12-19",
- "started_at": "2026-12-19T17:28:46.867523Z",
- "finished_at": "2026-12-19T17:29:08.447881Z",
+ "as_of": "2026-12-20",
+ "started_at": "2026-12-20T17:37:46.598821Z",
+ "finished_at": "2026-12-20T17:38:10.848359Z",
  "status": "ok",
  "ranking_version": "0.4.0",
  "candidates_version": "0.3.0",
  "model_version": "sentence-transformers/all-MiniLM-L6-v2",
  "mode": "balanced",
- "n_observed": 258,
- "n_candidates": 295,
+ "n_observed": 262,
+ "n_candidates": 298,
  "n_items": 25,
  "coverage": [
   {
@@ -21,7 +21,7 @@
    "cost": 2.0,
    "cost_unit": "requests",
    "date_field": "publication date",
-   "end": "2026-12-19",
+   "end": "2026-12-20",
    "errors": [],
    "native_query": "((((\"dN/dS\" OR \"codon model\" OR HyPhy OR FEL OR MEME OR FUBAR OR BUSTED OR \"branch-site\") AND (selection OR evolution OR adaptive OR constraint)) OR ((\"episodic selection\" OR \"positive selection\" OR \"diversifying selection\") AND (virus OR pathogen))) AND (\"computational evolutionary biology\" OR \"molecular evolution\" OR phylogenomics OR phylodynamics OR HyPhy OR \"codon model\") NOT (case report OR randomized OR psychology)) OR ((((\"cancer evolution\" OR \"tumor evolution\" OR \"somatic evolution\" OR \"clonal evolution\") AND (genomics OR sequencing OR phylogen* OR \"single-cell\")) OR ((cancer OR tumor OR lymphoma OR leukemia) AND (\"positive selection\" OR \"clonal selection\" OR \"driver mutation\" OR \"dN/dS\" OR \"selection inference\")) OR ((\"mutational signature\" OR \"mutational signatures\") AND (cancer OR tumor) AND (evolution OR selection OR phylogeny))) AND (\"computational evolutionary biology\" OR \"molecular evolution\" OR phylogenomics OR phylodynamics OR HyPhy OR \"codon model\") NOT (case report OR randomized OR psychology)) OR ((((recombination OR \"mosaic genome\" OR breakpoint OR \"gene conversion\") AND (virus OR virome OR pathogen)) OR ((RDP OR GARD OR \"recombination detection\") AND (sequence OR alignment))) AND (\"computational evolutionary biology\" OR \"molecular evolution\" OR phylogenomics OR phylodynamics OR HyPhy OR \"codon model\") NOT (case report OR randomized OR psychology)) OR ((((phylodynamic* OR \"time-resolved phylogeny\" OR BEAST OR \"birth-death\" OR coalescent) AND (virus OR pathogen)) OR ((\"genomic epidemiology\" OR \"phylodynamic inference\") AND (outbreak OR transmission))) AND (\"computational evolutionary biology\" OR \"molecular evolution\" OR phylogenomics OR phylodynamics OR HyPhy OR \"codon model\") NOT (case report OR randomized OR psychology)) OR ((((virome OR \"viral metagenomics\" OR viromics) AND (\"built environment\" OR urban OR subway OR transit OR surface)) OR ((\"urban microbiome\" OR MetaSUB) AND (virus OR virome OR phage))) AND (\"computational evolutionary biology\" OR \"molecular evolution\" OR phylogenomics OR phylodynamics OR HyPhy OR \"codon model\") NOT (case report OR randomized OR psychology)) OR ((((\"wastewater surveillance\" OR WBE OR sewage) AND (virus OR virome OR pathogen OR SARS-CoV-2)) OR ((wastewater OR sewage) AND (\"viral metagenomics\" OR viromics) AND (variant OR lineage OR evolution))) AND (\"computational evolutionary biology\" OR \"molecular evolution\" OR phylogenomics OR phylodynamics OR HyPhy OR \"codon model\") NOT (case report OR randomized OR psychology)) OR ((((\"pandemic preparedness\" OR biosurveillance OR \"pathogen surveillance\") AND (genomics OR sequencing)) OR ((\"early warning\" OR \"sentinel surveillance\") AND (metagenomics OR sequencing))) AND (\"computational evolutionary biology\" OR \"molecular evolution\" OR phylogenomics OR phylodynamics OR HyPhy OR \"codon model\") NOT (case report OR randomized OR psychology)) OR ((((atlas OR database OR compendium OR \"reference catalog\" OR resource) AND (virome OR microbiome OR pathogen)) OR ((\"large-scale\" OR global) AND (virome OR microbiome) AND (metadata OR harmonization))) AND (\"computational evolutionary biology\" OR \"molecular evolution\" OR phylogenomics OR phylodynamics OR HyPhy OR \"codon model\") NOT (case report OR randomized OR psychology)) OR (((metagenomics AND (benchmark* OR pipeline OR \"best practices\" OR reproducible OR workflow)) OR ((Kraken2 OR MetaPhlAn OR Bracken OR Centrifuge OR Kaiju) AND (benchmark* OR evaluation))) AND (benchmark* OR workflow OR pipeline OR Snakemake OR Nextflow OR WDL) NOT (case report OR randomized OR psychology)) OR ((((\"machine learning\" OR \"deep learning\" OR transformer) AND (virus OR pathogen OR evolution OR phylogeny)) OR ((\"protein language model\" OR ESM) AND (mutation OR evolution OR fitness))) AND (\"machine learning\" OR \"deep learning\" OR transformer OR \"foundation model\" OR \"protein language model\" OR ESM) NOT (case report OR randomized OR psychology))",
    "pages": 1,
@@ -30,12 +30,12 @@
     "x-ratelimit-remaining": "1"
    },
    "requests": 2,
-   "retrieved": 158,
-   "retrieved_at": "2026-12-19T17:28:54.582309Z",
+   "retrieved": 162,
+   "retrieved_at": "2026-12-20T17:37:54.993266Z",
    "source": "pubmed",
-   "start": "2026-12-06",
+   "start": "2026-12-07",
    "status": "ok",
-   "total_available": 158,
+   "total_available": 162,
    "truncated": false,
    "truncation_reason": null
   },
@@ -45,9 +45,9 @@
    "cost": 10.0,
    "cost_unit": "credits",
    "date_field": "publication date",
-   "end": "2026-12-19",
+   "end": "2026-12-20",
    "errors": [],
-   "native_query": "search.title_and_abstract=(\"positive selection\" OR \"episodic selection\" OR \"codon model\" OR dN/dS OR HyPhy OR \"cancer evolution\" OR \"clonal evolution\" OR \"somatic evolution\" OR \"mutational signatures\" OR \"viral recombination\" OR \"recombination detection\" OR phylodynamics OR \"genomic epidemiology\" OR \"built environment virome\" OR \"urban microbiome\" OR MetaSUB OR \"wastewater surveillance\" OR \"viral metagenomics\" OR \"pandemic preparedness\" OR \"pathogen surveillance\" OR biosurveillance OR \"virome atlas\" OR \"metagenomics benchmark\" OR \"protein language model\" OR \"deep learning for virus evolution\") NOT (\"case report\") filter=from_publication_date:2026-12-06,to_publication_date:2026-12-19,type:article|preprint|review|letter",
+   "native_query": "search.title_and_abstract=(\"positive selection\" OR \"episodic selection\" OR \"codon model\" OR dN/dS OR HyPhy OR \"cancer evolution\" OR \"clonal evolution\" OR \"somatic evolution\" OR \"mutational signatures\" OR \"viral recombination\" OR \"recombination detection\" OR phylodynamics OR \"genomic epidemiology\" OR \"built environment virome\" OR \"urban microbiome\" OR MetaSUB OR \"wastewater surveillance\" OR \"viral metagenomics\" OR \"pandemic preparedness\" OR \"pathogen surveillance\" OR biosurveillance OR \"virome atlas\" OR \"metagenomics benchmark\" OR \"protein language model\" OR \"deep learning for virus evolution\") NOT (\"case report\") filter=from_publication_date:2026-12-07,to_publication_date:2026-12-20,type:article|preprint|review|letter",
    "pages": 1,
    "rate_limit": {
     "x-ratelimit-cost-usd": "0.001",
@@ -58,13 +58,13 @@
     "x-ratelimit-prepaid-remaining-usd": "0",
     "x-ratelimit-remaining": "990",
     "x-ratelimit-remaining-usd": "0.099",
-    "x-ratelimit-reset": "39725"
+    "x-ratelimit-reset": "2465"
    },
    "requests": 1,
    "retrieved": 100,
-   "retrieved_at": "2026-12-19T17:28:55.792273Z",
+   "retrieved_at": "2026-12-20T17:37:56.430850Z",
    "source": "openalex",
-   "start": "2026-12-06",
+   "start": "2026-12-07",
    "status": "ok",
    "total_available": 292,
    "truncated": true,
@@ -96,27 +96,27 @@
   "ranking_version": "0.4.0",
   "stats": {
    "candidate_stats": {
-    "candidates": 295,
+    "candidates": 298,
     "candidates_version": "0.3.0",
     "eligible": 308,
-    "embedded": 13,
-    "embeddings_reused": 295,
+    "embedded": 9,
+    "embeddings_reused": 299,
     "filtered": {
-     "outside_date_window": 41
+     "outside_date_window": 34
     },
     "lexical_hits": 200,
     "lexical_k": 200,
     "model_version": "sentence-transformers/all-MiniLM-L6-v2",
-    "pool": 349,
+    "pool": 342,
     "semantic_hits": 200,
     "semantic_k": 200,
-    "source_query_hits": 248
+    "source_query_hits": 252
    },
-   "candidates": 295,
+   "candidates": 298,
    "excluded": {},
    "feedback_effect": null,
    "graph": null,
-   "history_size": 1076,
+   "history_size": 1083,
    "profile": {
     "feedback_negative": 0,
     "feedback_positive": 0,
@@ -125,7 +125,7 @@
     "seeds_used": []
    },
    "relevance_formula": "0.6*sim + 0.4*bm25_norm",
-   "scored": 295,
+   "scored": 298,
    "selected": 25,
    "transfer": null
   },
@@ -144,15 +144,15 @@
   },
   "window": {
    "days": 14,
-   "end": "2026-12-19",
-   "start": "2026-12-06"
+   "end": "2026-12-20",
+   "start": "2026-12-07"
   },
   "topics": {
    "status": "assigned",
    "classifier_version": "topics-1:c6a1755d79de",
-   "assigned": 10,
-   "unassigned": 0,
-   "already": 240,
+   "assigned": 6,
+   "unassigned": 1,
+   "already": 247,
    "events": 5,
    "events_withheld": 0
   }
@@ -171,7 +171,7 @@
     "relevance": 0.761275
    },
    "details": {
-    "bm25": 59.514318,
+    "bm25": 59.566511,
     "bm25_norm": 1.0,
     "earliest_public_date": "2026-12-10",
     "explanation": {
@@ -277,28 +277,28 @@
   {
    "rank": 2,
    "paper_id": "cp_d05e34b6bf1ccef4",
-   "score": 0.325297,
-   "mmr": 0.201808,
+   "score": 0.326244,
+   "mmr": 0.202472,
    "components": {
     "method_match": 0.0,
-    "novelty": 0.781991,
-    "relevance": 0.376102
+    "novelty": 0.787736,
+    "relevance": 0.376259
    },
    "details": {
-    "bm25": 24.083688,
-    "bm25_norm": 0.40467,
+    "bm25": 24.12828,
+    "bm25_norm": 0.405065,
     "earliest_public_date": "2026-12-18",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.661,
-       "text": "Matches the radar's terms wastewater surveillance (keyword score 0.40 of this run's best); meaning similarity to the radar's profile 0.36; found by the search of OpenAlex."
+       "share": 0.659,
+       "text": "Matches the radar's terms wastewater surveillance (keyword score 0.41 of this run's best); meaning similarity to the radar's profile 0.36; found by the search of OpenAlex."
       },
       {
        "kind": "novelty",
-       "share": 0.339,
-       "text": "Novelty 0.78 against 1037 papers seen before it (credited at 0.49 of its value, in proportion to relevance)."
+       "share": 0.341,
+       "text": "Novelty 0.79 against 1037 papers seen before it (credited at 0.49 of its value, in proportion to relevance)."
       },
       {
        "kind": "signal",
@@ -325,7 +325,7 @@
      ],
      "normalization": "percentile_within:article"
     },
-    "novelty_gate": 0.494042,
+    "novelty_gate": 0.494249,
     "novelty_raw": 0.494055,
     "paper": {
      "arxiv": null,
@@ -353,7 +353,7 @@
       "wastewater surveillance"
      ]
     },
-    "similarity": 0.357056,
+    "similarity": 0.357055,
     "sources": [
      "openalex"
     ],
@@ -364,23 +364,23 @@
   {
    "rank": 3,
    "paper_id": "cp_d81faf1a7137f340",
-   "score": 0.443261,
-   "mmr": 0.194764,
+   "score": 0.442537,
+   "mmr": 0.194257,
    "components": {
     "method_match": 0.666667,
-    "novelty": 0.56872,
-    "relevance": 0.443412
+    "novelty": 0.570755,
+    "relevance": 0.442059
    },
    "details": {
-    "bm25": 21.228437,
-    "bm25_norm": 0.356695,
+    "bm25": 21.045553,
+    "bm25_norm": 0.353312,
     "earliest_public_date": "2026-12-16",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.572,
-       "text": "Matches the radar's terms viral metagenomics (keyword score 0.36 of this run's best); meaning similarity to the radar's profile 0.50; found by the search of OpenAlex."
+       "share": 0.571,
+       "text": "Matches the radar's terms viral metagenomics (keyword score 0.35 of this run's best); meaning similarity to the radar's profile 0.50; found by the search of OpenAlex."
       },
       {
        "kind": "novelty",
@@ -420,7 +420,7 @@
      ],
      "normalization": "percentile_within:article"
     },
-    "novelty_gate": 0.58246,
+    "novelty_gate": 0.580683,
     "novelty_raw": 0.448748,
     "paper": {
      "arxiv": null,
@@ -461,32 +461,32 @@
   {
    "rank": 4,
    "paper_id": "cp_4a9ac89cf5a92363",
-   "score": 0.459887,
-   "mmr": 0.183449,
+   "score": 0.458931,
+   "mmr": 0.18278,
    "components": {
     "method_match": 0.666667,
-    "novelty": 0.14218,
-    "relevance": 0.583634
+    "novelty": 0.141509,
+    "relevance": 0.582339
    },
    "details": {
-    "bm25": 41.977529,
-    "bm25_norm": 0.705335,
+    "bm25": 41.821502,
+    "bm25_norm": 0.702098,
     "earliest_public_date": "2026-10-20",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
        "share": 0.725,
-       "text": "Matches the radar's terms viral metagenomics (keyword score 0.71 of this run's best); meaning similarity to the radar's profile 0.50."
+       "text": "Matches the radar's terms viral metagenomics (keyword score 0.70 of this run's best); meaning similarity to the radar's profile 0.50."
       },
       {
        "kind": "novelty",
-       "share": 0.068,
-       "text": "Novelty 0.14 against 754 papers seen before it (credited at 0.77 of its value, in proportion to relevance)."
+       "share": 0.067,
+       "text": "Novelty 0.14 against 754 papers seen before it (credited at 0.76 of its value, in proportion to relevance)."
       },
       {
        "kind": "method_match",
-       "share": 0.207,
+       "share": 0.208,
        "text": "Uses the radar's methods: viral metagenomics, metagenomics."
       },
       {
@@ -522,7 +522,7 @@
      ],
      "normalization": "percentile_within:article"
     },
-    "novelty_gate": 0.766654,
+    "novelty_gate": 0.764953,
     "novelty_raw": 0.33794,
     "paper": {
      "arxiv": null,
@@ -566,32 +566,32 @@
   {
    "rank": 5,
    "paper_id": "cp_9047f23dbad123e1",
-   "score": 0.419726,
-   "mmr": 0.167481,
+   "score": 0.423472,
+   "mmr": 0.170104,
    "components": {
     "method_match": 0.333333,
-    "novelty": 0.317536,
-    "relevance": 0.538815
+    "novelty": 0.339623,
+    "relevance": 0.537784
    },
    "details": {
-    "bm25": 26.406787,
-    "bm25_norm": 0.443705,
+    "bm25": 26.276525,
+    "bm25_norm": 0.441129,
     "earliest_public_date": "2026-12-11",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.734,
+       "share": 0.726,
        "text": "Matches the radar's terms wastewater surveillance (keyword score 0.44 of this run's best); meaning similarity to the radar's profile 0.60; found by the search of OpenAlex."
       },
       {
        "kind": "novelty",
-       "share": 0.153,
-       "text": "Novelty 0.32 against 909 papers seen before it (credited at 0.71 of its value, in proportion to relevance)."
+       "share": 0.162,
+       "text": "Novelty 0.34 against 909 papers seen before it (credited at 0.71 of its value, in proportion to relevance)."
       },
       {
        "kind": "method_match",
-       "share": 0.113,
+       "share": 0.112,
        "text": "Uses the radar's methods: metagenomics."
       },
       {
@@ -620,14 +620,14 @@
      "nearest": [
       "cp_cb933ba9731e1579",
       "cp_7f7b0f2ad33afb91",
-      "cp_676b065a2b8c0ad4",
       "cp_dd89e36753757ad4",
-      "cp_445048820edf6a8e"
+      "cp_445048820edf6a8e",
+      "cp_169f72bcb158bd7e"
      ],
      "normalization": "percentile_within:article"
     },
-    "novelty_gate": 0.707779,
-    "novelty_raw": 0.380718,
+    "novelty_gate": 0.706426,
+    "novelty_raw": 0.385665,
     "paper": {
      "arxiv": null,
      "authors": [
@@ -672,32 +672,32 @@
   {
    "rank": 6,
    "paper_id": "cp_a88c0ba39664452a",
-   "score": 0.442673,
-   "mmr": 0.159951,
+   "score": 0.447076,
+   "mmr": 0.163033,
    "components": {
     "method_match": 0.333333,
-    "novelty": 0.536585,
-    "relevance": 0.511189
+    "novelty": 0.560976,
+    "relevance": 0.510836
    },
    "details": {
-    "bm25": 28.887424,
-    "bm25_norm": 0.485386,
+    "bm25": 28.860141,
+    "bm25_norm": 0.484503,
     "earliest_public_date": "2026-12-09",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.66,
-       "text": "Matches the radar's terms protein language model (keyword score 0.49 of this run's best); meaning similarity to the radar's profile 0.53; found by the search of OpenAlex."
+       "share": 0.653,
+       "text": "Matches the radar's terms protein language model (keyword score 0.48 of this run's best); meaning similarity to the radar's profile 0.53; found by the search of OpenAlex."
       },
       {
        "kind": "novelty",
-       "share": 0.233,
-       "text": "Novelty 0.54 against 856 papers seen before it (credited at 0.67 of its value, in proportion to relevance)."
+       "share": 0.241,
+       "text": "Novelty 0.56 against 856 papers seen before it (credited at 0.67 of its value, in proportion to relevance)."
       },
       {
        "kind": "method_match",
-       "share": 0.108,
+       "share": 0.107,
        "text": "Uses the radar's methods: protein language model."
       },
       {
@@ -732,7 +732,7 @@
      ],
      "normalization": "percentile_within:preprint"
     },
-    "novelty_gate": 0.671491,
+    "novelty_gate": 0.671027,
     "novelty_raw": 0.372104,
     "paper": {
      "arxiv": null,
@@ -776,32 +776,32 @@
   {
    "rank": 7,
    "paper_id": "cp_a131d46855ddbf6d",
-   "score": 0.494317,
-   "mmr": 0.153969,
+   "score": 0.498489,
+   "mmr": 0.156889,
    "components": {
     "method_match": 0.666667,
-    "novelty": 0.341463,
-    "relevance": 0.570453
+    "novelty": 0.365854,
+    "relevance": 0.568971
    },
    "details": {
-    "bm25": 38.03227,
-    "bm25_norm": 0.639044,
+    "bm25": 37.845021,
+    "bm25_norm": 0.635341,
     "earliest_public_date": "2026-12-17",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.659,
+       "share": 0.652,
        "text": "Matches the radar's terms protein language model (keyword score 0.64 of this run's best); meaning similarity to the radar's profile 0.52; found by the search of OpenAlex."
       },
       {
        "kind": "novelty",
-       "share": 0.148,
-       "text": "Novelty 0.34 against 1037 papers seen before it (credited at 0.75 of its value, in proportion to relevance)."
+       "share": 0.157,
+       "text": "Novelty 0.37 against 1037 papers seen before it (credited at 0.75 of its value, in proportion to relevance)."
       },
       {
        "kind": "method_match",
-       "share": 0.193,
+       "share": 0.191,
        "text": "Uses the radar's methods: metagenomics, protein language model."
       },
       {
@@ -837,7 +837,7 @@
      ],
      "normalization": "percentile_within:preprint"
     },
-    "novelty_gate": 0.749339,
+    "novelty_gate": 0.747393,
     "novelty_raw": 0.337268,
     "paper": {
      "arxiv": null,
@@ -882,16 +882,16 @@
   {
    "rank": 8,
    "paper_id": "cp_9ac1611151e5ac6b",
-   "score": 0.340426,
-   "mmr": 0.15184,
+   "score": 0.341121,
+   "mmr": 0.152326,
    "components": {
     "method_match": 0.333333,
     "novelty": 0.707317,
-    "relevance": 0.349875
+    "relevance": 0.350704
    },
    "details": {
-    "bm25": 31.584872,
-    "bm25_norm": 0.53071,
+    "bm25": 31.736109,
+    "bm25_norm": 0.532784,
     "earliest_public_date": "2026-12-18",
     "explanation": {
      "reasons": [
@@ -937,7 +937,7 @@
      ],
      "normalization": "percentile_within:preprint"
     },
-    "novelty_gate": 0.459591,
+    "novelty_gate": 0.46068,
     "novelty_raw": 0.415322,
     "paper": {
      "arxiv": null,
@@ -978,27 +978,27 @@
   {
    "rank": 9,
    "paper_id": "cp_4973367711bc09d0",
-   "score": 0.416452,
-   "mmr": 0.145789,
+   "score": 0.416867,
+   "mmr": 0.146079,
    "components": {
     "method_match": 0.333333,
-    "novelty": 0.601896,
-    "relevance": 0.462587
+    "novelty": 0.603774,
+    "relevance": 0.462698
    },
    "details": {
-    "bm25": 37.363541,
-    "bm25_norm": 0.627808,
+    "bm25": 37.412824,
+    "bm25_norm": 0.628085,
     "earliest_public_date": "2026-12-11",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.635,
+       "share": 0.634,
        "text": "Matches the radar's terms pandemic preparedness (keyword score 0.63 of this run's best); meaning similarity to the radar's profile 0.35; found by the search of OpenAlex, PubMed."
       },
       {
        "kind": "novelty",
-       "share": 0.251,
+       "share": 0.252,
        "text": "Novelty 0.60 against 882 papers seen before it (credited at 0.61 of its value, in proportion to relevance)."
       },
       {
@@ -1033,7 +1033,7 @@
      ],
      "normalization": "percentile_within:article"
     },
-    "novelty_gate": 0.607648,
+    "novelty_gate": 0.607794,
     "novelty_raw": 0.451758,
     "paper": {
      "arxiv": null,
@@ -1076,28 +1076,28 @@
   {
    "rank": 10,
    "paper_id": "cp_abe2ab8476688fd5",
-   "score": 0.311463,
-   "mmr": 0.144771,
+   "score": 0.312225,
+   "mmr": 0.145304,
    "components": {
     "method_match": 0.0,
-    "novelty": 0.872038,
-    "relevance": 0.346565
+    "novelty": 0.877358,
+    "relevance": 0.346643
    },
    "details": {
-    "bm25": 26.853031,
-    "bm25_norm": 0.451203,
+    "bm25": 26.888147,
+    "bm25_norm": 0.451397,
     "earliest_public_date": "2026-12-17",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.636,
+       "share": 0.634,
        "text": "Matches none of the radar's terms by keyword; meaning similarity to the radar's profile 0.28; found by the search of PubMed."
       },
       {
        "kind": "novelty",
-       "share": 0.364,
-       "text": "Novelty 0.87 against 1037 papers seen before it (credited at 0.46 of its value, in proportion to relevance)."
+       "share": 0.366,
+       "text": "Novelty 0.88 against 1037 papers seen before it (credited at 0.46 of its value, in proportion to relevance)."
       },
       {
        "kind": "signal",
@@ -1122,7 +1122,7 @@
      ],
      "normalization": "percentile_within:article"
     },
-    "novelty_gate": 0.455243,
+    "novelty_gate": 0.455345,
     "novelty_raw": 0.531316,
     "paper": {
      "arxiv": null,
@@ -1153,7 +1153,7 @@
       "transformer"
      ]
     },
-    "similarity": 0.276807,
+    "similarity": 0.276806,
     "sources": [
      "pubmed"
     ],
@@ -1164,22 +1164,22 @@
   {
    "rank": 11,
    "paper_id": "cp_098bd2327ab38c6b",
-   "score": 0.438706,
-   "mmr": 0.14315,
+   "score": 0.438946,
+   "mmr": 0.143319,
    "components": {
     "method_match": 0.333333,
-    "novelty": 0.018957,
-    "relevance": 0.675985
+    "novelty": 0.018868,
+    "relevance": 0.67644
    },
    "details": {
-    "bm25": 42.061615,
-    "bm25_norm": 0.706748,
+    "bm25": 42.166324,
+    "bm25_norm": 0.707886,
     "earliest_public_date": "2026-12-17",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.88,
+       "share": 0.881,
        "text": "Matches the radar's terms phylodynamics, wastewater surveillance (keyword score 0.71 of this run's best); meaning similarity to the radar's profile 0.66; found by the search of OpenAlex, PubMed."
       },
       {
@@ -1189,7 +1189,7 @@
       },
       {
        "kind": "method_match",
-       "share": 0.109,
+       "share": 0.108,
        "text": "Uses the radar's methods: phylodynamics."
       },
       {
@@ -1225,8 +1225,8 @@
      ],
      "normalization": "percentile_within:article"
     },
-    "novelty_gate": 0.887964,
-    "novelty_raw": 0.263427,
+    "novelty_gate": 0.888563,
+    "novelty_raw": 0.265739,
     "paper": {
      "arxiv": null,
      "authors": [
@@ -1272,16 +1272,16 @@
   {
    "rank": 12,
    "paper_id": "cp_77775c42b9ff652f",
-   "score": 0.373527,
-   "mmr": 0.13989,
+   "score": 0.374075,
+   "mmr": 0.140274,
    "components": {
     "method_match": 0.333333,
-    "novelty": 0.654028,
-    "relevance": 0.398961
+    "novelty": 0.65566,
+    "relevance": 0.399333
    },
    "details": {
-    "bm25": 24.756978,
-    "bm25_norm": 0.415984,
+    "bm25": 24.834079,
+    "bm25_norm": 0.416913,
     "earliest_public_date": "2026-12-16",
     "explanation": {
      "reasons": [
@@ -1292,8 +1292,8 @@
       },
       {
        "kind": "novelty",
-       "share": 0.262,
-       "text": "Novelty 0.65 against 1016 papers seen before it (credited at 0.52 of its value, in proportion to relevance)."
+       "share": 0.263,
+       "text": "Novelty 0.66 against 1016 papers seen before it (credited at 0.52 of its value, in proportion to relevance)."
       },
       {
        "kind": "method_match",
@@ -1328,7 +1328,7 @@
      ],
      "normalization": "percentile_within:article"
     },
-    "novelty_gate": 0.524069,
+    "novelty_gate": 0.524558,
     "novelty_raw": 0.461047,
     "paper": {
      "arxiv": null,
@@ -1373,22 +1373,22 @@
   {
    "rank": 13,
    "paper_id": "cp_570f5d24f4c16f28",
-   "score": 0.334901,
-   "mmr": 0.132909,
+   "score": 0.334313,
+   "mmr": 0.132497,
    "components": {
     "method_match": 0.333333,
-    "novelty": 0.7109,
-    "relevance": 0.342722
+    "novelty": 0.712264,
+    "relevance": 0.341811
    },
    "details": {
-    "bm25": 25.005026,
-    "bm25_norm": 0.420151,
+    "bm25": 24.891307,
+    "bm25_norm": 0.417874,
     "earliest_public_date": "2026-12-10",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.585,
+       "share": 0.584,
        "text": "Matches the radar's terms dN/dS (keyword score 0.42 of this run's best); meaning similarity to the radar's profile 0.29; found by the search of OpenAlex."
       },
       {
@@ -1428,7 +1428,7 @@
      ],
      "normalization": "percentile_within:article"
     },
-    "novelty_gate": 0.450195,
+    "novelty_gate": 0.448998,
     "novelty_raw": 0.475623,
     "paper": {
      "arxiv": null,
@@ -1468,16 +1468,16 @@
   {
    "rank": 14,
    "paper_id": "cp_ebf316b4a6958d6d",
-   "score": 0.309717,
-   "mmr": 0.132322,
+   "score": 0.309174,
+   "mmr": 0.131942,
    "components": {
     "method_match": 0.0,
     "novelty": 0.878049,
-    "relevance": 0.343759
+    "relevance": 0.343157
    },
    "details": {
-    "bm25": 30.193091,
-    "bm25_norm": 0.507325,
+    "bm25": 30.129847,
+    "bm25_norm": 0.505819,
     "earliest_public_date": "2026-12-17",
     "explanation": {
      "reasons": [
@@ -1517,7 +1517,7 @@
      ],
      "normalization": "percentile_within:preprint"
     },
-    "novelty_gate": 0.451558,
+    "novelty_gate": 0.450766,
     "novelty_raw": 0.475005,
     "paper": {
      "arxiv": null,
@@ -1555,138 +1555,33 @@
   },
   {
    "rank": 15,
-   "paper_id": "cp_02278bd9c8211d3b",
-   "score": 0.461789,
-   "mmr": 0.128977,
-   "components": {
-    "method_match": 0.666667,
-    "novelty": 0.251185,
-    "relevance": 0.550624
-   },
-   "details": {
-    "bm25": 30.349779,
-    "bm25_norm": 0.509958,
-    "earliest_public_date": "2026-12-08",
-    "explanation": {
-     "reasons": [
-      {
-       "kind": "relevance",
-       "share": 0.681,
-       "text": "Matches the radar's terms metagenomics benchmark (keyword score 0.51 of this run's best); meaning similarity to the radar's profile 0.58; found by the search of OpenAlex, PubMed."
-      },
-      {
-       "kind": "novelty",
-       "share": 0.112,
-       "text": "Novelty 0.25 against 820 papers seen before it (credited at 0.72 of its value, in proportion to relevance)."
-      },
-      {
-       "kind": "method_match",
-       "share": 0.206,
-       "text": "Uses the radar's methods: metagenomics, benchmark."
-      },
-      {
-       "kind": "signal",
-       "share": null,
-       "text": "Mentions atlases resources: database."
-      },
-      {
-       "kind": "signal",
-       "share": null,
-       "text": "Mentions metagenomics pipelines: benchmark."
-      }
-     ],
-     "summary": "Matches metagenomics benchmark; uses metagenomics, benchmark",
-     "version": "4"
-    },
-    "first_seen": "2026-12-10T03:58:02.968090+00:00",
-    "matched_terms": [
-     "metagenomics benchmark"
-    ],
-    "methods_matched": [
-     "metagenomics",
-     "benchmark"
-    ],
-    "novelty": {
-     "history_size": 820,
-     "nearest": [
-      "cp_1b5553b551dcbeba",
-      "cp_289a793279ec7789",
-      "cp_446ff4ec24bf6cbb",
-      "cp_1088449ca69c13d7",
-      "cp_277069dadb1616be"
-     ],
-     "normalization": "percentile_within:article"
-    },
-    "novelty_gate": 0.723292,
-    "novelty_raw": 0.364762,
-    "paper": {
-     "arxiv": null,
-     "authors": [
-      "Md Zarzees Uddin Shah Chowdhury",
-      "T M Murali",
-      "Palash Sashittal"
-     ],
-     "doi": "10.1101/gr.282195.126",
-     "earliest_public_date": "2026-12-08",
-     "openalex": "W7131839412",
-     "pmcid": null,
-     "pmid": "43154798",
-     "title": "Cophylogenetic inference of virus-host interactions using CoEvoLink.",
-     "url": "https://pubmed.ncbi.nlm.nih.gov/43154798/",
-     "venue": "Genome research"
-    },
-    "publication_kind": "article",
-    "retrieved_by": [
-     "lexical",
-     "semantic",
-     "source_query"
-    ],
-    "signals_matched": {
-     "atlases_resources": [
-      "database"
-     ],
-     "metagenomics_pipelines": [
-      "benchmark"
-     ]
-    },
-    "similarity": 0.577734,
-    "sources": [
-     "openalex",
-     "pubmed"
-    ],
-    "versions": []
-   },
-   "flags": []
-  },
-  {
-   "rank": 16,
    "paper_id": "cp_f98e5e2e00f1c5aa",
-   "score": 0.343943,
-   "mmr": 0.12807,
+   "score": 0.345731,
+   "mmr": 0.129321,
    "components": {
     "method_match": 0.666667,
-    "novelty": 0.694444,
-    "relevance": 0.298903
+    "novelty": 0.710526,
+    "relevance": 0.298883
    },
    "details": {
-    "bm25": 14.124833,
-    "bm25_norm": 0.237335,
+    "bm25": 14.134227,
+    "bm25_norm": 0.237285,
     "earliest_public_date": "2026-12-10",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.497,
+       "share": 0.494,
        "text": "Matches the radar's terms protein language model (keyword score 0.24 of this run's best); meaning similarity to the radar's profile 0.34; found by the search of PubMed."
       },
       {
        "kind": "novelty",
-       "share": 0.227,
-       "text": "Novelty 0.69 against 882 papers seen before it (credited at 0.39 of its value, in proportion to relevance)."
+       "share": 0.231,
+       "text": "Novelty 0.71 against 882 papers seen before it (credited at 0.39 of its value, in proportion to relevance)."
       },
       {
        "kind": "method_match",
-       "share": 0.277,
+       "share": 0.275,
        "text": "Uses the radar's methods: single-cell, protein language model."
       },
       {
@@ -1727,7 +1622,7 @@
      ],
      "normalization": "percentile_within:review"
     },
-    "novelty_gate": 0.392635,
+    "novelty_gate": 0.392608,
     "novelty_raw": 0.459394,
     "paper": {
      "arxiv": null,
@@ -1774,34 +1669,139 @@
    "flags": []
   },
   {
-   "rank": 17,
-   "paper_id": "cp_ab23ae4f5317f30e",
-   "score": 0.408488,
-   "mmr": 0.123923,
+   "rank": 16,
+   "paper_id": "cp_02278bd9c8211d3b",
+   "score": 0.461628,
+   "mmr": 0.128864,
    "components": {
-    "method_match": 0.333333,
-    "novelty": 0.298578,
-    "relevance": 0.527982
+    "method_match": 0.666667,
+    "novelty": 0.254717,
+    "relevance": 0.549288
    },
    "details": {
-    "bm25": 39.307253,
-    "bm25_norm": 0.660467,
+    "bm25": 30.177517,
+    "bm25_norm": 0.506619,
+    "earliest_public_date": "2026-12-08",
+    "explanation": {
+     "reasons": [
+      {
+       "kind": "relevance",
+       "share": 0.68,
+       "text": "Matches the radar's terms metagenomics benchmark (keyword score 0.51 of this run's best); meaning similarity to the radar's profile 0.58; found by the search of OpenAlex, PubMed."
+      },
+      {
+       "kind": "novelty",
+       "share": 0.114,
+       "text": "Novelty 0.25 against 820 papers seen before it (credited at 0.72 of its value, in proportion to relevance)."
+      },
+      {
+       "kind": "method_match",
+       "share": 0.206,
+       "text": "Uses the radar's methods: metagenomics, benchmark."
+      },
+      {
+       "kind": "signal",
+       "share": null,
+       "text": "Mentions atlases resources: database."
+      },
+      {
+       "kind": "signal",
+       "share": null,
+       "text": "Mentions metagenomics pipelines: benchmark."
+      }
+     ],
+     "summary": "Matches metagenomics benchmark; uses metagenomics, benchmark",
+     "version": "4"
+    },
+    "first_seen": "2026-12-10T03:58:02.968090+00:00",
+    "matched_terms": [
+     "metagenomics benchmark"
+    ],
+    "methods_matched": [
+     "metagenomics",
+     "benchmark"
+    ],
+    "novelty": {
+     "history_size": 820,
+     "nearest": [
+      "cp_1b5553b551dcbeba",
+      "cp_289a793279ec7789",
+      "cp_446ff4ec24bf6cbb",
+      "cp_1088449ca69c13d7",
+      "cp_277069dadb1616be"
+     ],
+     "normalization": "percentile_within:article"
+    },
+    "novelty_gate": 0.721537,
+    "novelty_raw": 0.364762,
+    "paper": {
+     "arxiv": null,
+     "authors": [
+      "Md Zarzees Uddin Shah Chowdhury",
+      "T M Murali",
+      "Palash Sashittal"
+     ],
+     "doi": "10.1101/gr.282195.126",
+     "earliest_public_date": "2026-12-08",
+     "openalex": "W7131839412",
+     "pmcid": null,
+     "pmid": "43154798",
+     "title": "Cophylogenetic inference of virus-host interactions using CoEvoLink.",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/43154798/",
+     "venue": "Genome research"
+    },
+    "publication_kind": "article",
+    "retrieved_by": [
+     "lexical",
+     "semantic",
+     "source_query"
+    ],
+    "signals_matched": {
+     "atlases_resources": [
+      "database"
+     ],
+     "metagenomics_pipelines": [
+      "benchmark"
+     ]
+    },
+    "similarity": 0.577734,
+    "sources": [
+     "openalex",
+     "pubmed"
+    ],
+    "versions": []
+   },
+   "flags": []
+  },
+  {
+   "rank": 17,
+   "paper_id": "cp_ab23ae4f5317f30e",
+   "score": 0.409877,
+   "mmr": 0.124895,
+   "components": {
+    "method_match": 0.333333,
+    "novelty": 0.301887,
+    "relevance": 0.529052
+   },
+   "details": {
+    "bm25": 39.501104,
+    "bm25_norm": 0.663143,
     "earliest_public_date": "2026-12-14",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.739,
+       "share": 0.738,
        "text": "Matches the radar's terms HyPhy, genomic epidemiology (keyword score 0.66 of this run's best); meaning similarity to the radar's profile 0.44; found by the search of OpenAlex, PubMed."
       },
       {
        "kind": "novelty",
-       "share": 0.145,
+       "share": 0.146,
        "text": "Novelty 0.30 against 685 papers seen before it (credited at 0.69 of its value, in proportion to relevance)."
       },
       {
        "kind": "method_match",
-       "share": 0.117,
+       "share": 0.116,
        "text": "Uses the radar's methods: HyPhy."
       },
       {
@@ -1842,7 +1842,7 @@
      ],
      "normalization": "percentile_within:article"
     },
-    "novelty_gate": 0.69355,
+    "novelty_gate": 0.694956,
     "novelty_raw": 0.378444,
     "paper": {
      "arxiv": null,
@@ -1893,16 +1893,16 @@
   {
    "rank": 18,
    "paper_id": "cp_60820e3b99e39217",
-   "score": 0.362265,
-   "mmr": 0.119385,
+   "score": 0.362792,
+   "mmr": 0.119754,
    "components": {
     "method_match": 0.333333,
     "novelty": 0.731707,
-    "relevance": 0.371902
+    "relevance": 0.372524
    },
    "details": {
-    "bm25": 24.133669,
-    "bm25_norm": 0.40551,
+    "bm25": 24.247493,
+    "bm25_norm": 0.407066,
     "earliest_public_date": "2026-12-09",
     "explanation": {
      "reasons": [
@@ -1949,7 +1949,7 @@
      ],
      "normalization": "percentile_within:preprint"
     },
-    "novelty_gate": 0.488525,
+    "novelty_gate": 0.489343,
     "novelty_raw": 0.421139,
     "paper": {
      "arxiv": null,
@@ -1990,123 +1990,28 @@
   },
   {
    "rank": 19,
-   "paper_id": "cp_39da2d173c12462e",
-   "score": 0.394539,
-   "mmr": 0.119185,
-   "components": {
-    "method_match": 0.333333,
-    "novelty": 0.853659,
-    "relevance": 0.389004
-   },
-   "details": {
-    "bm25": 25.917158,
-    "bm25_norm": 0.435478,
-    "earliest_public_date": "2026-12-14",
-    "explanation": {
-     "reasons": [
-      {
-       "kind": "relevance",
-       "share": 0.563,
-       "text": "Matches the radar's terms dN/dS (keyword score 0.44 of this run's best); meaning similarity to the radar's profile 0.36."
-      },
-      {
-       "kind": "novelty",
-       "share": 0.316,
-       "text": "Novelty 0.85 against 938 papers seen before it (credited at 0.51 of its value, in proportion to relevance)."
-      },
-      {
-       "kind": "method_match",
-       "share": 0.121,
-       "text": "Uses the radar's methods: dN/dS."
-      },
-      {
-       "kind": "signal",
-       "share": null,
-       "text": "Mentions selection codon models: dN/dS."
-      }
-     ],
-     "summary": "Matches dN/dS; unlike earlier papers; uses dN/dS",
-     "version": "4"
-    },
-    "first_seen": "2026-12-15T10:35:14.213462+00:00",
-    "matched_terms": [
-     "dN/dS"
-    ],
-    "methods_matched": [
-     "dN/dS"
-    ],
-    "novelty": {
-     "history_size": 938,
-     "nearest": [
-      "cp_5e7b785ed02b4177",
-      "cp_3b4f303557b44c42",
-      "cp_6f746ba07265bad2",
-      "cp_69c60c1b75c066a7",
-      "cp_12fc82660d144b94"
-     ],
-     "normalization": "percentile_within:preprint"
-    },
-    "novelty_gate": 0.51099,
-    "novelty_raw": 0.441724,
-    "paper": {
-     "arxiv": null,
-     "authors": [
-      "Andrés Gustavo Jacquat",
-      "Ana Isabel López-Sesé",
-      "Silvia Gutiérrez-Sánchez",
-      "et al."
-     ],
-     "doi": "10.64898/2026.12.11.773283",
-     "earliest_public_date": "2026-12-14",
-     "openalex": "W7251780229",
-     "pmcid": null,
-     "pmid": null,
-     "title": "Genomic, structural, and evolutionary characterization of a novel victorivirus associated with Colletotrichum graminicola",
-     "url": "https://doi.org/10.64898/2026.12.11.773283",
-     "venue": "bioRxiv (Cold Spring Harbor Laboratory)"
-    },
-    "publication_kind": "preprint",
-    "retrieved_by": [
-     "lexical",
-     "semantic"
-    ],
-    "signals_matched": {
-     "selection_codon_models": [
-      "dN/dS"
-     ]
-    },
-    "similarity": 0.358022,
-    "sources": [
-     "openalex"
-    ],
-    "versions": []
-   },
-   "flags": []
-  },
-  {
-   "rank": 20,
    "paper_id": "cp_84ed1779eb22d767",
-   "score": 0.393593,
-   "mmr": 0.118062,
+   "score": 0.39437,
+   "mmr": 0.118606,
    "components": {
     "method_match": 0.333333,
-    "novelty": 0.265403,
-    "relevance": 0.515581
+    "novelty": 0.268868,
+    "relevance": 0.515739
    },
    "details": {
-    "bm25": 26.252089,
-    "bm25_norm": 0.441105,
+    "bm25": 26.298601,
+    "bm25_norm": 0.4415,
     "earliest_public_date": "2026-12",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.749,
+       "share": 0.747,
        "text": "Matches the radar's terms phylodynamics (keyword score 0.44 of this run's best); meaning similarity to the radar's profile 0.57; found by the search of PubMed."
       },
       {
        "kind": "novelty",
-       "share": 0.13,
+       "share": 0.132,
        "text": "Novelty 0.27 against 923 papers seen before it (credited at 0.68 of its value, in proportion to relevance)."
       },
       {
@@ -2141,7 +2046,7 @@
      ],
      "normalization": "percentile_within:article"
     },
-    "novelty_gate": 0.67726,
+    "novelty_gate": 0.677468,
     "novelty_raw": 0.368749,
     "paper": {
      "arxiv": null,
@@ -2182,299 +2087,94 @@
    "flags": []
   },
   {
-   "rank": 21,
-   "paper_id": "cp_c66fa015301ea621",
-   "score": 0.287555,
-   "mmr": 0.112678,
+   "rank": 20,
+   "paper_id": "cp_39da2d173c12462e",
+   "score": 0.393543,
+   "mmr": 0.118487,
    "components": {
-    "method_match": 0.0,
-    "novelty": 0.890995,
-    "relevance": 0.31745
+    "method_match": 0.333333,
+    "novelty": 0.853659,
+    "relevance": 0.387887
    },
    "details": {
-    "bm25": 14.604593,
-    "bm25_norm": 0.245396,
-    "earliest_public_date": "2026-12-15",
+    "bm25": 25.773515,
+    "bm25_norm": 0.432685,
+    "earliest_public_date": "2026-12-14",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.631,
-       "text": "Matches none of the radar's terms by keyword; meaning similarity to the radar's profile 0.37; found by the search of PubMed."
+       "share": 0.563,
+       "text": "Matches the radar's terms dN/dS (keyword score 0.43 of this run's best); meaning similarity to the radar's profile 0.36; found by the search of OpenAlex."
       },
       {
        "kind": "novelty",
-       "share": 0.369,
-       "text": "Novelty 0.89 against 923 papers seen before it (credited at 0.42 of its value, in proportion to relevance)."
-      },
-      {
-       "kind": "signal",
-       "share": null,
-       "text": "Mentions atlases resources: resource."
-      },
-      {
-       "kind": "signal",
-       "share": null,
-       "text": "Mentions ml evolution: machine learning."
-      },
-      {
-       "kind": "signal",
-       "share": null,
-       "text": "Mentions wastewater: wastewater."
-      }
-     ],
-     "summary": "Unlike earlier papers",
-     "version": "4"
-    },
-    "first_seen": "2026-12-14T04:09:43.634451+00:00",
-    "matched_terms": [],
-    "methods_matched": [],
-    "novelty": {
-     "history_size": 923,
-     "nearest": [
-      "cp_b01cfbdde410d372",
-      "cp_eba1b30454d76bbc",
-      "cp_c379cad101ae8eae",
-      "cp_a5961bfcae789eb4",
-      "cp_0a1610bdb550f8eb"
-     ],
-     "normalization": "percentile_within:article"
-    },
-    "novelty_gate": 0.416998,
-    "novelty_raw": 0.535692,
-    "paper": {
-     "arxiv": null,
-     "authors": [
-      "Xiong Ke",
-      "Zhi Qin",
-      "Xiaoqian Cheng",
-      "et al."
-     ],
-     "doi": "10.1016/j.envres.2026.126415",
-     "earliest_public_date": "2026-12-15",
-     "openalex": null,
-     "pmcid": null,
-     "pmid": "43180046",
-     "title": "Computable salt reduction in high-salinity industrial wastewater treatment: From salt evolution to cyclic process optimization.",
-     "url": "https://pubmed.ncbi.nlm.nih.gov/43180046/",
-     "venue": "Environmental research"
-    },
-    "publication_kind": "article",
-    "retrieved_by": [
-     "lexical",
-     "semantic",
-     "source_query"
-    ],
-    "signals_matched": {
-     "atlases_resources": [
-      "resource"
-     ],
-     "ml_evolution": [
-      "machine learning"
-     ],
-     "wastewater": [
-      "wastewater"
-     ]
-    },
-    "similarity": 0.365486,
-    "sources": [
-     "pubmed"
-    ],
-    "versions": []
-   },
-   "flags": []
-  },
-  {
-   "rank": 22,
-   "paper_id": "cp_5b9a39957b4c00e1",
-   "score": 0.41021,
-   "mmr": 0.111789,
-   "components": {
-    "method_match": 0.666667,
-    "novelty": 0.50237,
-    "relevance": 0.414452
-   },
-   "details": {
-    "bm25": 27.104489,
-    "bm25_norm": 0.455428,
-    "earliest_public_date": "2026",
-    "explanation": {
-     "reasons": [
-      {
-       "kind": "relevance",
-       "share": 0.577,
-       "text": "Matches the radar's terms protein language model (keyword score 0.46 of this run's best); meaning similarity to the radar's profile 0.39; found by the search of OpenAlex, PubMed."
-      },
-      {
-       "kind": "novelty",
-       "share": 0.19,
-       "text": "Novelty 0.50 against 261 papers seen before it (credited at 0.54 of its value, in proportion to relevance)."
+       "share": 0.316,
+       "text": "Novelty 0.85 against 938 papers seen before it (credited at 0.51 of its value, in proportion to relevance)."
       },
       {
        "kind": "method_match",
-       "share": 0.232,
-       "text": "Uses the radar's methods: metagenomics, protein language model."
+       "share": 0.121,
+       "text": "Uses the radar's methods: dN/dS."
       },
       {
        "kind": "signal",
        "share": null,
-       "text": "Mentions ml evolution: deep learning, protein language model, ESM."
+       "text": "Mentions selection codon models: dN/dS."
       }
      ],
-     "summary": "Matches protein language model; uses metagenomics, protein language model",
+     "summary": "Matches dN/dS; unlike earlier papers; uses dN/dS",
      "version": "4"
     },
-    "first_seen": "2026-11-24T22:56:20.651132+00:00",
+    "first_seen": "2026-12-15T10:35:14.213462+00:00",
     "matched_terms": [
-     "protein language model"
+     "dN/dS"
     ],
     "methods_matched": [
-     "metagenomics",
-     "protein language model"
+     "dN/dS"
     ],
     "novelty": {
-     "history_size": 261,
+     "history_size": 938,
      "nearest": [
-      "cp_e382e88abcfb472a",
-      "cp_41b54574491f551c",
-      "cp_85350dfbc5d93cfd",
-      "cp_2d00d41af49cede0",
-      "cp_f15e1d1f8b09cb21"
+      "cp_5e7b785ed02b4177",
+      "cp_3b4f303557b44c42",
+      "cp_6f746ba07265bad2",
+      "cp_69c60c1b75c066a7",
+      "cp_12fc82660d144b94"
      ],
-     "normalization": "percentile_within:article"
+     "normalization": "percentile_within:preprint"
     },
-    "novelty_gate": 0.544418,
-    "novelty_raw": 0.43002,
+    "novelty_gate": 0.509523,
+    "novelty_raw": 0.441724,
     "paper": {
      "arxiv": null,
      "authors": [
-      "Line Sandvad Nielsen",
-      "Henrik Nielsen",
-      "Ole Winther"
-     ],
-     "doi": "10.34133/csbj.0294",
-     "earliest_public_date": "2026",
-     "openalex": "W7165527239",
-     "pmcid": "PMC13877947",
-     "pmid": "43207910",
-     "title": "DeepCDS: Ab Initio Coding Sequence Prediction in Prokaryotic Metagenomic Short Reads.",
-     "url": "https://pubmed.ncbi.nlm.nih.gov/43207910/",
-     "venue": "Computational and structural biotechnology journal"
-    },
-    "publication_kind": "article",
-    "retrieved_by": [
-     "lexical",
-     "semantic",
-     "source_query"
-    ],
-    "signals_matched": {
-     "ml_evolution": [
-      "deep learning",
-      "protein language model",
-      "ESM"
-     ]
-    },
-    "similarity": 0.387134,
-    "sources": [
-     "openalex",
-     "pubmed"
-    ],
-    "versions": []
-   },
-   "flags": []
-  },
-  {
-   "rank": 23,
-   "paper_id": "cp_db52ba34694e4b25",
-   "score": 0.351194,
-   "mmr": 0.111679,
-   "components": {
-    "method_match": 0.0,
-    "novelty": 0.597156,
-    "relevance": 0.44145
-   },
-   "details": {
-    "bm25": 29.659278,
-    "bm25_norm": 0.498355,
-    "earliest_public_date": "2026-12-10",
-    "explanation": {
-     "reasons": [
-      {
-       "kind": "relevance",
-       "share": 0.718,
-       "text": "Matches the radar's terms positive selection, cancer evolution (keyword score 0.50 of this run's best); meaning similarity to the radar's profile 0.40; found by the search of OpenAlex."
-      },
-      {
-       "kind": "novelty",
-       "share": 0.282,
-       "text": "Novelty 0.60 against 261 papers seen before it (credited at 0.58 of its value, in proportion to relevance)."
-      },
-      {
-       "kind": "signal",
-       "share": null,
-       "text": "Mentions cancer evolution: cancer evolution, driver mutation."
-      },
-      {
-       "kind": "signal",
-       "share": null,
-       "text": "Mentions selection codon models: positive selection."
-      }
-     ],
-     "summary": "Matches positive selection, cancer evolution",
-     "version": "4"
-    },
-    "first_seen": "2026-11-24T22:56:20.651132+00:00",
-    "matched_terms": [
-     "positive selection",
-     "cancer evolution"
-    ],
-    "methods_matched": [],
-    "novelty": {
-     "history_size": 261,
-     "nearest": [
-      "cp_cebdecbaf9cde265",
-      "cp_0861513a7f1c4020",
-      "cp_943b7af9cc17b02c",
-      "cp_2fa5286e4129c38a",
-      "cp_55321e391fd99831"
-     ],
-     "normalization": "percentile_within:article"
-    },
-    "novelty_gate": 0.579882,
-    "novelty_raw": 0.451518,
-    "paper": {
-     "arxiv": null,
-     "authors": [
-      "Jie Zhou",
-      "Qirui Zhang",
-      "Li Song",
+      "Andrés Gustavo Jacquat",
+      "Ana Isabel López-Sesé",
+      "Silvia Gutiérrez-Sánchez",
       "et al."
      ],
-     "doi": "10.1158/0008-5472.can-26-1527",
-     "earliest_public_date": "2026-12-10",
-     "openalex": "W7152731817",
+     "doi": "10.64898/2026.12.11.773283",
+     "earliest_public_date": "2026-12-14",
+     "openalex": "W7251780229",
      "pmcid": null,
-     "pmid": "43070797",
-     "title": "DiffDriver Detects Context-Associated Selection of Cancer Driver Genes",
-     "url": "https://doi.org/10.1158/0008-5472.can-26-1527",
-     "venue": "Cancer Research"
+     "pmid": null,
+     "title": "Genomic, structural, and evolutionary characterization of a novel victorivirus associated with Colletotrichum graminicola",
+     "url": "https://doi.org/10.64898/2026.12.11.773283",
+     "venue": "bioRxiv (Cold Spring Harbor Laboratory)"
     },
-    "publication_kind": "article",
+    "publication_kind": "preprint",
     "retrieved_by": [
      "lexical",
      "semantic",
      "source_query"
     ],
     "signals_matched": {
-     "cancer_evolution": [
-      "cancer evolution",
-      "driver mutation"
-     ],
      "selection_codon_models": [
-      "positive selection"
+      "dN/dS"
      ]
     },
-    "similarity": 0.403512,
+    "similarity": 0.358022,
     "sources": [
      "openalex"
     ],
@@ -2483,34 +2183,34 @@
    "flags": []
   },
   {
-   "rank": 24,
+   "rank": 21,
    "paper_id": "cp_708e6accda5b5f25",
-   "score": 0.407017,
-   "mmr": 0.110683,
+   "score": 0.411587,
+   "mmr": 0.113882,
    "components": {
     "method_match": 0.333333,
-    "novelty": 0.317073,
-    "relevance": 0.520543
+    "novelty": 0.341463,
+    "relevance": 0.520264
    },
    "details": {
-    "bm25": 38.435109,
-    "bm25_norm": 0.645813,
+    "bm25": 38.42735,
+    "bm25_norm": 0.645117,
     "earliest_public_date": "2026-12-17",
     "explanation": {
      "reasons": [
       {
        "kind": "relevance",
-       "share": 0.731,
+       "share": 0.722,
        "text": "Matches the radar's terms episodic selection, HyPhy (keyword score 0.65 of this run's best); meaning similarity to the radar's profile 0.44; found by the search of OpenAlex."
       },
       {
        "kind": "novelty",
-       "share": 0.152,
-       "text": "Novelty 0.32 against 1037 papers seen before it (credited at 0.68 of its value, in proportion to relevance)."
+       "share": 0.162,
+       "text": "Novelty 0.34 against 1037 papers seen before it (credited at 0.68 of its value, in proportion to relevance)."
       },
       {
        "kind": "method_match",
-       "share": 0.117,
+       "share": 0.116,
        "text": "Uses the radar's methods: HyPhy."
       },
       {
@@ -2546,7 +2246,7 @@
      ],
      "normalization": "percentile_within:preprint"
     },
-    "novelty_gate": 0.683778,
+    "novelty_gate": 0.683412,
     "novelty_raw": 0.335573,
     "paper": {
      "arxiv": null,
@@ -2592,18 +2292,220 @@
    "flags": []
   },
   {
-   "rank": 25,
-   "paper_id": "cp_3bfe646c46dbc618",
-   "score": 0.373823,
-   "mmr": 0.109779,
+   "rank": 22,
+   "paper_id": "cp_c66fa015301ea621",
+   "score": 0.288136,
+   "mmr": 0.113084,
    "components": {
-    "method_match": 0.666667,
-    "novelty": 0.241706,
-    "relevance": 0.420732
+    "method_match": 0.0,
+    "novelty": 0.896226,
+    "relevance": 0.317403
    },
    "details": {
-    "bm25": 20.637562,
-    "bm25_norm": 0.346766,
+    "bm25": 14.610385,
+    "bm25_norm": 0.245279,
+    "earliest_public_date": "2026-12-15",
+    "explanation": {
+     "reasons": [
+      {
+       "kind": "relevance",
+       "share": 0.629,
+       "text": "Matches none of the radar's terms by keyword; meaning similarity to the radar's profile 0.37; found by the search of PubMed."
+      },
+      {
+       "kind": "novelty",
+       "share": 0.371,
+       "text": "Novelty 0.90 against 923 papers seen before it (credited at 0.42 of its value, in proportion to relevance)."
+      },
+      {
+       "kind": "signal",
+       "share": null,
+       "text": "Mentions atlases resources: resource."
+      },
+      {
+       "kind": "signal",
+       "share": null,
+       "text": "Mentions ml evolution: machine learning."
+      },
+      {
+       "kind": "signal",
+       "share": null,
+       "text": "Mentions wastewater: wastewater."
+      }
+     ],
+     "summary": "Unlike earlier papers",
+     "version": "4"
+    },
+    "first_seen": "2026-12-14T04:09:43.634451+00:00",
+    "matched_terms": [],
+    "methods_matched": [],
+    "novelty": {
+     "history_size": 923,
+     "nearest": [
+      "cp_b01cfbdde410d372",
+      "cp_eba1b30454d76bbc",
+      "cp_c379cad101ae8eae",
+      "cp_a5961bfcae789eb4",
+      "cp_0a1610bdb550f8eb"
+     ],
+     "normalization": "percentile_within:article"
+    },
+    "novelty_gate": 0.416936,
+    "novelty_raw": 0.535692,
+    "paper": {
+     "arxiv": null,
+     "authors": [
+      "Xiong Ke",
+      "Zhi Qin",
+      "Xiaoqian Cheng",
+      "et al."
+     ],
+     "doi": "10.1016/j.envres.2026.126415",
+     "earliest_public_date": "2026-12-15",
+     "openalex": null,
+     "pmcid": null,
+     "pmid": "43180046",
+     "title": "Computable salt reduction in high-salinity industrial wastewater treatment: From salt evolution to cyclic process optimization.",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/43180046/",
+     "venue": "Environmental research"
+    },
+    "publication_kind": "article",
+    "retrieved_by": [
+     "lexical",
+     "semantic",
+     "source_query"
+    ],
+    "signals_matched": {
+     "atlases_resources": [
+      "resource"
+     ],
+     "ml_evolution": [
+      "machine learning"
+     ],
+     "wastewater": [
+      "wastewater"
+     ]
+    },
+    "similarity": 0.365486,
+    "sources": [
+     "pubmed"
+    ],
+    "versions": []
+   },
+   "flags": []
+  },
+  {
+   "rank": 23,
+   "paper_id": "cp_db52ba34694e4b25",
+   "score": 0.351823,
+   "mmr": 0.11212,
+   "components": {
+    "method_match": 0.0,
+    "novelty": 0.599057,
+    "relevance": 0.441845
+   },
+   "details": {
+    "bm25": 29.744095,
+    "bm25_norm": 0.499343,
+    "earliest_public_date": "2026-12-10",
+    "explanation": {
+     "reasons": [
+      {
+       "kind": "relevance",
+       "share": 0.718,
+       "text": "Matches the radar's terms positive selection, cancer evolution (keyword score 0.50 of this run's best); meaning similarity to the radar's profile 0.40; found by the search of OpenAlex."
+      },
+      {
+       "kind": "novelty",
+       "share": 0.282,
+       "text": "Novelty 0.60 against 261 papers seen before it (credited at 0.58 of its value, in proportion to relevance)."
+      },
+      {
+       "kind": "signal",
+       "share": null,
+       "text": "Mentions cancer evolution: cancer evolution, driver mutation."
+      },
+      {
+       "kind": "signal",
+       "share": null,
+       "text": "Mentions selection codon models: positive selection."
+      }
+     ],
+     "summary": "Matches positive selection, cancer evolution",
+     "version": "4"
+    },
+    "first_seen": "2026-11-24T22:56:20.651132+00:00",
+    "matched_terms": [
+     "positive selection",
+     "cancer evolution"
+    ],
+    "methods_matched": [],
+    "novelty": {
+     "history_size": 261,
+     "nearest": [
+      "cp_cebdecbaf9cde265",
+      "cp_0861513a7f1c4020",
+      "cp_943b7af9cc17b02c",
+      "cp_2fa5286e4129c38a",
+      "cp_55321e391fd99831"
+     ],
+     "normalization": "percentile_within:article"
+    },
+    "novelty_gate": 0.580401,
+    "novelty_raw": 0.451518,
+    "paper": {
+     "arxiv": null,
+     "authors": [
+      "Jie Zhou",
+      "Qirui Zhang",
+      "Li Song",
+      "et al."
+     ],
+     "doi": "10.1158/0008-5472.can-26-1527",
+     "earliest_public_date": "2026-12-10",
+     "openalex": "W7152731817",
+     "pmcid": null,
+     "pmid": "43070797",
+     "title": "DiffDriver Detects Context-Associated Selection of Cancer Driver Genes",
+     "url": "https://doi.org/10.1158/0008-5472.can-26-1527",
+     "venue": "Cancer Research"
+    },
+    "publication_kind": "article",
+    "retrieved_by": [
+     "lexical",
+     "semantic",
+     "source_query"
+    ],
+    "signals_matched": {
+     "cancer_evolution": [
+      "cancer evolution",
+      "driver mutation"
+     ],
+     "selection_codon_models": [
+      "positive selection"
+     ]
+    },
+    "similarity": 0.403512,
+    "sources": [
+     "openalex"
+    ],
+    "versions": []
+   },
+   "flags": []
+  },
+  {
+   "rank": 24,
+   "paper_id": "cp_3bfe646c46dbc618",
+   "score": 0.375674,
+   "mmr": 0.112031,
+   "components": {
+    "method_match": 0.666667,
+    "novelty": 0.245283,
+    "relevance": 0.42267
+   },
+   "details": {
+    "bm25": 20.944301,
+    "bm25_norm": 0.351612,
     "earliest_public_date": "2026-12",
     "explanation": {
      "reasons": [
@@ -2614,12 +2516,12 @@
       },
       {
        "kind": "novelty",
-       "share": 0.102,
-       "text": "Novelty 0.24 against 856 papers seen before it (credited at 0.55 of its value, in proportion to relevance)."
+       "share": 0.104,
+       "text": "Novelty 0.25 against 856 papers seen before it (credited at 0.56 of its value, in proportion to relevance)."
       },
       {
        "kind": "method_match",
-       "share": 0.255,
+       "share": 0.254,
        "text": "Uses the radar's methods: phylogenomics, recombination detection."
       },
       {
@@ -2655,7 +2557,7 @@
      ],
      "normalization": "percentile_within:article"
     },
-    "novelty_gate": 0.552668,
+    "novelty_gate": 0.555214,
     "novelty_raw": 0.364407,
     "paper": {
      "arxiv": null,
@@ -2695,6 +2597,96 @@
     "versions": []
    },
    "flags": []
+  },
+  {
+   "rank": 25,
+   "paper_id": "cp_d614db12b5152bb0",
+   "score": 0.393547,
+   "mmr": 0.111158,
+   "components": {
+    "method_match": 0.0,
+    "novelty": 0.414634,
+    "relevance": 0.541297
+   },
+   "details": {
+    "bm25": 31.283546,
+    "bm25_norm": 0.525187,
+    "earliest_public_date": "2026-12-07",
+    "explanation": {
+     "reasons": [
+      {
+       "kind": "relevance",
+       "share": 0.786,
+       "text": "Matches the radar's terms wastewater surveillance (keyword score 0.53 of this run's best); meaning similarity to the radar's profile 0.55."
+      },
+      {
+       "kind": "novelty",
+       "share": 0.214,
+       "text": "Novelty 0.41 against 938 papers seen before it (credited at 0.71 of its value, in proportion to relevance)."
+      },
+      {
+       "kind": "signal",
+       "share": null,
+       "text": "Mentions wastewater: wastewater, wastewater-based epidemiology, wastewater surveillance."
+      }
+     ],
+     "summary": "Matches wastewater surveillance",
+     "version": "4"
+    },
+    "first_seen": "2026-12-15T10:35:14.213462+00:00",
+    "matched_terms": [
+     "wastewater surveillance"
+    ],
+    "methods_matched": [],
+    "novelty": {
+     "history_size": 938,
+     "nearest": [
+      "cp_5bf04fd79b565426",
+      "cp_de01cfdd0a8fae1a",
+      "cp_7f7b0f2ad33afb91",
+      "cp_0d9e7ab28709ac41",
+      "cp_c6937ea9e5732818"
+     ],
+     "normalization": "percentile_within:preprint"
+    },
+    "novelty_gate": 0.71104,
+    "novelty_raw": 0.341335,
+    "paper": {
+     "arxiv": null,
+     "authors": [
+      "Marta Lois",
+      "Pablo Vila-Fajardo",
+      "U Garcia-Dubus Rodriguez",
+      "et al."
+     ],
+     "doi": "10.20944/preprints202612.0625.v1",
+     "earliest_public_date": "2026-12-07",
+     "openalex": "W7247684909",
+     "pmcid": null,
+     "pmid": null,
+     "title": "Tracking Enteric Viruses in Wastewater During the COVID-19 Pandemic: A Community-Based Surveillance Study in Santiago de Compostela, NW Spain",
+     "url": "https://doi.org/10.20944/preprints202612.0625.v1",
+     "venue": "Preprints.org"
+    },
+    "publication_kind": "preprint",
+    "retrieved_by": [
+     "lexical",
+     "semantic"
+    ],
+    "signals_matched": {
+     "wastewater": [
+      "wastewater",
+      "wastewater-based epidemiology",
+      "wastewater surveillance"
+     ]
+    },
+    "similarity": 0.552036,
+    "sources": [
+     "openalex"
+    ],
+    "versions": []
+   },
+   "flags": []
   }
  ],
  "observations": [
@@ -2702,25 +2694,19 @@
    "openalex",
    "W4404942814",
    "cp_2e8990818dd7b03e",
-   "updated"
+   "unchanged"
   ],
   [
    "openalex",
    "W4405133768",
    "cp_eae5b5bbcbec5391",
-   "updated"
+   "unchanged"
   ],
   [
    "openalex",
    "W4417143412",
    "cp_0cf073755b337dc8",
    "unchanged"
-  ],
-  [
-   "openalex",
-   "W7119476418",
-   "cp_442dd00d83faee25",
-   "updated"
   ],
   [
    "openalex",
@@ -2732,7 +2718,7 @@
    "openalex",
    "W7139012971",
    "cp_39cc464c17e3c5f6",
-   "updated"
+   "unchanged"
   ],
   [
    "openalex",
@@ -2750,19 +2736,19 @@
    "openalex",
    "W7155519002",
    "cp_3bfe646c46dbc618",
-   "unchanged"
+   "updated"
   ],
   [
    "openalex",
    "W7168262992",
    "cp_30b122f0c25b0bef",
-   "updated"
+   "unchanged"
   ],
   [
    "openalex",
    "W7204492086",
    "cp_40d416d07a6f1c7b",
-   "updated"
+   "unchanged"
   ],
   [
    "openalex",
@@ -2790,15 +2776,9 @@
   ],
   [
    "openalex",
-   "W7246069930",
-   "cp_b7275d8745461392",
-   "updated"
-  ],
-  [
-   "openalex",
    "W7247549104",
    "cp_676b065a2b8c0ad4",
-   "unchanged"
+   "updated"
   ],
   [
    "openalex",
@@ -2834,13 +2814,13 @@
    "openalex",
    "W7248760517",
    "cp_3e82c865fa9d9159",
-   "unchanged"
+   "updated"
   ],
   [
    "openalex",
    "W7248764166",
    "cp_f40afa0189d4ec82",
-   "unchanged"
+   "updated"
   ],
   [
    "openalex",
@@ -2912,7 +2892,7 @@
    "openalex",
    "W7248872613",
    "cp_c48e11bc11ade98b",
-   "updated"
+   "unchanged"
   ],
   [
    "openalex",
@@ -2984,7 +2964,7 @@
    "openalex",
    "W7250256062",
    "cp_d033e82f47e023af",
-   "unchanged"
+   "updated"
   ],
   [
    "openalex",
@@ -3074,7 +3054,7 @@
    "openalex",
    "W7251232685",
    "cp_64c41f90d4f654a7",
-   "updated"
+   "unchanged"
   ],
   [
    "openalex",
@@ -3092,7 +3072,7 @@
    "openalex",
    "W7251621390",
    "cp_0929f49fac3894ee",
-   "updated"
+   "unchanged"
   ],
   [
    "openalex",
@@ -3102,15 +3082,21 @@
   ],
   [
    "openalex",
+   "W7251780229",
+   "cp_39da2d173c12462e",
+   "unchanged"
+  ],
+  [
+   "openalex",
    "W7252008424",
    "cp_344c73f60a38602a",
-   "new_paper"
+   "updated"
   ],
   [
    "openalex",
    "W7252023888",
    "cp_d6903853b8cc4bfb",
-   "updated"
+   "unchanged"
   ],
   [
    "openalex",
@@ -3122,7 +3108,7 @@
    "openalex",
    "W7252066153",
    "cp_10371bf03d0e76f1",
-   "updated"
+   "unchanged"
   ],
   [
    "openalex",
@@ -3134,7 +3120,7 @@
    "openalex",
    "W7252399358",
    "cp_89d9642ecf39bc73",
-   "updated"
+   "unchanged"
   ],
   [
    "openalex",
@@ -3156,12 +3142,6 @@
   ],
   [
    "openalex",
-   "W7252467387",
-   "cp_cfa95ee5eef070a3",
-   "updated"
-  ],
-  [
-   "openalex",
    "W7252560330",
    "cp_845849fc5061a5d6",
    "unchanged"
@@ -3176,6 +3156,12 @@
    "openalex",
    "W7252580660",
    "cp_e2912f5cd1275653",
+   "unchanged"
+  ],
+  [
+   "openalex",
+   "W7252593705",
+   "cp_2d702b7105327e80",
    "updated"
   ],
   [
@@ -3212,7 +3198,7 @@
    "openalex",
    "W7252677134",
    "cp_a131d46855ddbf6d",
-   "updated"
+   "unchanged"
   ],
   [
    "openalex",
@@ -3224,13 +3210,13 @@
    "openalex",
    "W7252685773",
    "cp_708e6accda5b5f25",
-   "unchanged"
+   "updated"
   ],
   [
    "openalex",
    "W7252694020",
    "cp_da761e2b193e63aa",
-   "unchanged"
+   "updated"
   ],
   [
    "openalex",
@@ -3242,7 +3228,7 @@
    "openalex",
    "W7252703467",
    "cp_ebf316b4a6958d6d",
-   "updated"
+   "unchanged"
   ],
   [
    "openalex",
@@ -3266,36 +3252,42 @@
    "openalex",
    "W7252841254",
    "cp_12ebc3d555b4d07e",
-   "new_paper"
+   "updated"
   ],
   [
    "openalex",
    "W7252845861",
    "cp_da33635a43ccfa49",
-   "new_paper"
+   "updated"
   ],
   [
    "openalex",
    "W7252864127",
    "cp_a93936ad36772f57",
-   "new_paper"
+   "updated"
   ],
   [
    "openalex",
    "W7252870186",
    "cp_c3c5c1ed2574315f",
-   "new_paper"
+   "updated"
   ],
   [
    "openalex",
    "W7252881046",
    "cp_9ac1611151e5ac6b",
-   "new_paper"
+   "updated"
   ],
   [
    "openalex",
    "W7252909817",
    "cp_20215c0f5e3987fe",
+   "updated"
+  ],
+  [
+   "openalex",
+   "W7252988495",
+   "cp_ef150986691bd3eb",
    "new_paper"
   ],
   [
@@ -3326,12 +3318,6 @@
    "pubmed",
    "42281553",
    "cp_0f743dcb2c438ff6",
-   "unchanged"
-  ],
-  [
-   "pubmed",
-   "42341858",
-   "cp_be5e21d76e5f7d28",
    "unchanged"
   ],
   [
@@ -3440,7 +3426,7 @@
    "pubmed",
    "43038353",
    "cp_c7f958b38bc0ae6f",
-   "updated"
+   "unchanged"
   ],
   [
    "pubmed",
@@ -3518,18 +3504,12 @@
    "pubmed",
    "43130610",
    "cp_ab23ae4f5317f30e",
-   "updated"
+   "unchanged"
   ],
   [
    "pubmed",
    "43138043",
    "cp_086159f6bd941184",
-   "unchanged"
-  ],
-  [
-   "pubmed",
-   "43144453",
-   "cp_ffbf2c5a29107b1c",
    "unchanged"
   ],
   [
@@ -4028,7 +4008,7 @@
    "pubmed",
    "43191761",
    "cp_d38fb5914ebf49d4",
-   "updated"
+   "unchanged"
   ],
   [
    "pubmed",
@@ -4232,159 +4212,107 @@
    "pubmed",
    "43211547",
    "cp_83327bda053e3e1f",
-   "new_paper"
+   "unchanged"
   ],
   [
    "pubmed",
    "43211707",
    "cp_60306db470b18b1d",
-   "new_paper"
+   "unchanged"
   ],
   [
    "pubmed",
    "43212320",
    "cp_2a378d9130b7a71b",
+   "unchanged"
+  ],
+  [
+   "pubmed",
+   "43214029",
+   "cp_7827f6474467b4ab",
+   "new_paper"
+  ],
+  [
+   "pubmed",
+   "43214617",
+   "cp_a02734358818f6d3",
+   "new_paper"
+  ],
+  [
+   "pubmed",
+   "43214736",
+   "cp_0125505dffd3d079",
+   "new_paper"
+  ],
+  [
+   "pubmed",
+   "43214964",
+   "cp_5c0a18c50b06b439",
+   "new_paper"
+  ],
+  [
+   "pubmed",
+   "43216395",
+   "cp_8f0d473f557aaa30",
+   "new_paper"
+  ],
+  [
+   "pubmed",
+   "43216578",
+   "cp_dfbb3ce9361661dd",
    "new_paper"
   ]
  ],
  "delta": {
-  "previous_run_id": "run_185be33bb10d3740",
+  "previous_run_id": "run_56d152e0ba05f707",
   "entered": [
-   "cp_d05e34b6bf1ccef4",
-   "cp_9047f23dbad123e1",
-   "cp_9ac1611151e5ac6b"
+   "cp_d614db12b5152bb0"
   ],
   "left": [
-   "cp_7f7b0f2ad33afb91",
-   "cp_1ac45eecbcdceafb",
-   "cp_b7275d8745461392"
+   "cp_5b9a39957b4c00e1"
   ],
   "moved": [
    {
-    "paper_id": "cp_d81faf1a7137f340",
-    "rank": 3,
-    "previous_rank": 15,
-    "change": 12
-   },
-   {
-    "paper_id": "cp_4a9ac89cf5a92363",
-    "rank": 4,
-    "previous_rank": 10,
-    "change": 6
-   },
-   {
-    "paper_id": "cp_a88c0ba39664452a",
-    "rank": 6,
-    "previous_rank": 3,
-    "change": -3
-   },
-   {
-    "paper_id": "cp_a131d46855ddbf6d",
-    "rank": 7,
-    "previous_rank": 5,
-    "change": -2
-   },
-   {
-    "paper_id": "cp_4973367711bc09d0",
-    "rank": 9,
-    "previous_rank": 4,
-    "change": -5
-   },
-   {
-    "paper_id": "cp_abe2ab8476688fd5",
-    "rank": 10,
-    "previous_rank": 6,
-    "change": -4
-   },
-   {
-    "paper_id": "cp_098bd2327ab38c6b",
-    "rank": 11,
-    "previous_rank": 25,
-    "change": 14
-   },
-   {
-    "paper_id": "cp_77775c42b9ff652f",
-    "rank": 12,
-    "previous_rank": 9,
-    "change": -3
-   },
-   {
-    "paper_id": "cp_570f5d24f4c16f28",
-    "rank": 13,
-    "previous_rank": 7,
-    "change": -6
-   },
-   {
-    "paper_id": "cp_ebf316b4a6958d6d",
-    "rank": 14,
-    "previous_rank": 13,
-    "change": -1
-   },
-   {
-    "paper_id": "cp_02278bd9c8211d3b",
-    "rank": 15,
-    "previous_rank": 12,
-    "change": -3
-   },
-   {
     "paper_id": "cp_f98e5e2e00f1c5aa",
-    "rank": 16,
-    "previous_rank": 14,
-    "change": -2
-   },
-   {
-    "paper_id": "cp_ab23ae4f5317f30e",
-    "rank": 17,
+    "rank": 15,
     "previous_rank": 16,
-    "change": -1
-   },
-   {
-    "paper_id": "cp_60820e3b99e39217",
-    "rank": 18,
-    "previous_rank": 8,
-    "change": -10
-   },
-   {
-    "paper_id": "cp_39da2d173c12462e",
-    "rank": 19,
-    "previous_rank": 17,
-    "change": -2
-   },
-   {
-    "paper_id": "cp_84ed1779eb22d767",
-    "rank": 20,
-    "previous_rank": 18,
-    "change": -2
-   },
-   {
-    "paper_id": "cp_c66fa015301ea621",
-    "rank": 21,
-    "previous_rank": 22,
     "change": 1
    },
    {
-    "paper_id": "cp_5b9a39957b4c00e1",
-    "rank": 22,
-    "previous_rank": 24,
-    "change": 2
+    "paper_id": "cp_02278bd9c8211d3b",
+    "rank": 16,
+    "previous_rank": 15,
+    "change": -1
    },
    {
-    "paper_id": "cp_db52ba34694e4b25",
-    "rank": 23,
+    "paper_id": "cp_84ed1779eb22d767",
+    "rank": 19,
+    "previous_rank": 20,
+    "change": 1
+   },
+   {
+    "paper_id": "cp_39da2d173c12462e",
+    "rank": 20,
     "previous_rank": 19,
-    "change": -4
+    "change": -1
    },
    {
     "paper_id": "cp_708e6accda5b5f25",
-    "rank": 24,
-    "previous_rank": 20,
-    "change": -4
+    "rank": 21,
+    "previous_rank": 24,
+    "change": 3
+   },
+   {
+    "paper_id": "cp_c66fa015301ea621",
+    "rank": 22,
+    "previous_rank": 21,
+    "change": -1
    },
    {
     "paper_id": "cp_3bfe646c46dbc618",
-    "rank": 25,
-    "previous_rank": 23,
-    "change": -2
+    "rank": 24,
+    "previous_rank": 25,
+    "change": 1
    }
   ]
  },
