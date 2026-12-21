@@ -183,6 +183,12 @@ jobs:
           carousel site runs/*.json --out "${SITE_DIR}"
           test -s "${SITE_DIR}/index.html"
 
+      - name: Build documentation
+        # `carousel site` replaces the whole directory, so the guide is built after it, every time.
+        run: |
+          pip install -q "markdown>=3.5,<4"
+          python scripts/build_docs.py --out "${SITE_DIR}"
+
       - name: Configure git
         run: |
           git config --global user.name "github-actions"
