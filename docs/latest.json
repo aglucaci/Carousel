@@ -1,12 +1,12 @@
 {
  "schema": "carousel.site/1",
- "generated_at_utc": "2026-12-31T20:31:04Z",
+ "generated_at_utc": "2027-01-01T20:42:21Z",
  "radars": [
   {
    "radar_id": "lab-default",
    "radar_name": "Evolution & Surveillance (lab default)",
-   "run_id": "run_ae952e7c8844a70d",
-   "started_at": "2026-12-31T20:26:04.760064Z",
+   "run_id": "run_4f07c7d73620d02f",
+   "started_at": "2027-01-01T20:41:30.332361Z",
    "ranking_version": "0.4.0",
    "n_items": 25,
    "path": "radars/lab-default/latest.json"
